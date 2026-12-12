@@ -1,3 +1,4 @@
+import 'vazirmatn/Vazirmatn-Variable-font-face.css';
 import './styles.css';
 import { artworkStore, makeRecord } from './storage.js';
 import { downloadBlob, safeFilename, showToast, escapeHTML, formatDate } from './shared.js';
@@ -18,7 +19,7 @@ const STUDIOS=[
 const app=document.querySelector('#app');
 let currentStudio=null,currentModule=null,currentRecord=null,dirty=false,portfolioFilter='all',portfolioQuery='',activeMissionId=null;
 const MISSION_STATE_KEY='art-workshop-missions-v1';
-function loadMissionState(){try{return JSON.parse(localStorage.getItem(MISSION_STATE_KEY)||'{"version":1,"items":{}}');}catch{return {version:1,items:{}};}}
+function loadMissionState(){try{const value=JSON.parse(localStorage.getItem(MISSION_STATE_KEY)||'{"version":1,"items":{}}');return value&&value.version===1&&value.items&&typeof value.items==='object'?value:{version:1,items:{}};}catch{return {version:1,items:{}};}}
 let missionState=loadMissionState();
 function persistMissionState(){try{localStorage.setItem(MISSION_STATE_KEY,JSON.stringify(missionState));}catch{showToast('ذخیرهٔ پیشرفت در این مرورگر ممکن نشد.','error');}}
 function missionProgress(id){return missionState.items[id]||{stepIndex:0,hintsShown:[],reflection:'',startedAt:null,completedAt:null};}
