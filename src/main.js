@@ -75,8 +75,8 @@ function openMission(id){
  app.querySelector('[data-mission-back]').addEventListener('click',showMissions);
  app.querySelector('[data-start-studio]').addEventListener('click',()=>openStudio(mission.studio,null,mission.id));
  app.querySelectorAll('[data-hint-step]').forEach(b=>b.addEventListener('click',()=>{const index=Number(b.dataset.hintStep);const next=missionProgress(id);if(!next.hintsShown.includes(index))next.hintsShown.push(index);setMissionProgress(id,next);openMission(id);}));
- app.querySelectorAll('[data-step-done]').forEach(b=>b.addEventListener('click',()=>{const index=Number(b.dataset.stepDone),next=missionProgress(id);next.stepIndex=Math.max(next.stepIndex,index+1);missionState.items[id]=next;persistMissionState();openMission(id);}));
- app.querySelector('[data-save-reflection]').addEventListener('click',()=>{const next=missionProgress(id);next.reflection=app.querySelector('#mission-reflection').value.slice(0,1200);missionState.items[id]=next;persistMissionState();showToast('تأمل تو ذخیره شد.','success');});
+ app.querySelectorAll('[data-step-done]').forEach(b=>b.addEventListener('click',()=>{const index=Number(b.dataset.stepDone),next=missionProgress(id);next.stepIndex=Math.max(next.stepIndex,index+1);setMissionProgress(id,next);openMission(id);}));
+ app.querySelector('[data-save-reflection]').addEventListener('click',()=>{const next=missionProgress(id);next.reflection=app.querySelector('#mission-reflection').value.slice(0,1200);setMissionProgress(id,next);showToast('تأمل تو ذخیره شد.','success');});
  app.querySelector('[data-complete-mission]').addEventListener('click',()=>completeMission(id));
 }
 async function completeMission(id){
@@ -218,7 +218,7 @@ async function showPortfolio(){
  render();
 }
 async function backupAll(){
- try{if(dirty)await saveCurrent();const items=await artworkStore.all();const payload={format:'art-workshop-backup',version:2,exportedAt:new Date().toISOString(),items};downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'art-workshop-backup-'+new Date().toISOString().slice(0,10)+'.json');showToast('نسخهٔ پشتیبان آماده شد.','success');}
+ try{if(dirty)await saveCurrent();const items=await artworkStore.all();const payload={format:'art-workshop-backup',version:2,exportedAt:new Date().toISOString(),items,teacherData,missionState};downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'art-workshop-backup-'+new Date().toISOString().slice(0,10)+'.json');showToast('نسخهٔ پشتیبان آماده شد.','success');}
  catch(error){showToast(error.message,'error');}
 }
 async function importBackup(event){
@@ -232,7 +232,10 @@ async function importBackup(event){
   const records=payload.items.filter(item=>item&&typeof item.id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(item.id)&&allowed.has(item.studio)&&item.data&&typeof item.data==='object').map(item=>({...item,title:typeof item.title==='string'?item.title.slice(0,100):'اثر بازیابی‌شده',createdAt:item.createdAt||now,updatedAt:item.updatedAt||now,documentVersion:2}));
   if(!records.length)throw new Error('اثر قابل بازیابی در فایل پیدا نشد.');
   if(!confirm(records.length+' اثر به پوشهٔ فعلی اضافه یا به‌روزرسانی شود؟'))return;
-  await artworkStore.saveMany(records);showToast(records.length+' اثر بازیابی شد.','success');showPortfolio();
+  await artworkStore.saveMany(records);
+  if(payload.teacherData&&payload.teacherData.version===1&&Array.isArray(payload.teacherData.classes)&&Array.isArray(payload.teacherData.assignments)&&Array.isArray(payload.teacherData.lessons)){teacherData=payload.teacherData;persistTeacherData();}
+  if(payload.missionState&&payload.missionState.version===1&&payload.missionState.items&&typeof payload.missionState.items==='object'){missionState=payload.missionState;persistMissionState();}
+  showToast(records.length+' اثر بازیابی شد.','success');showPortfolio();
  }catch(error){showToast(error.message||'بازیابی انجام نشد.','error');}
  finally{event.target.value='';}
 }
