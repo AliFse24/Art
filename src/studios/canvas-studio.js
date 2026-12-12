@@ -23,7 +23,7 @@ export function canvasStudioMarkup(studio) {
         <section class="tool-section"><h3>ابزار ترسیم</h3><div class="tool-grid">${tools.map(([id,label])=>`<button class="tool-choice ${id==='pen'?'is-active':''}" data-tool="${id}" aria-pressed="${id==='pen'}">${label}</button>`).join('')}</div></section>
         <section class="tool-section"><h3>تنظیم قلم</h3>
           <label class="field-label" for="tool-color">رنگ</label><input id="tool-color" type="color" value="#315C58" class="color-field"/>
-          <div class="field-row"><label class="field-label" for="tool-size">ضخامت</label><output id="tool-size-value">6</output></div><input id="tool-size" type="range" min="1" max="40" value="6"/><div class="field-row"><label class="field-label" for="tool-opacity">شفافیت قلم</label><output id="tool-opacity-value">100٪</output></div><input id="tool-opacity" type="range" min="10" max="100" value="100"/><div class="recent-colors" id="recent-colors" aria-label="رنگ‌های اخیر"></div>
+          <div class="field-row"><label class="field-label" for="tool-size">ضخامت</label><output id="tool-size-value">6</output></div><input id="tool-size" type="range" min="1" max="40" value="6"/><div class="field-row"><label class="field-label" for="tool-opacity">شفافیت قلم</label><output id="tool-opacity-value">100٪</output></div><input id="tool-opacity" type="range" min="10" max="100" value="100"/><div class="field-row"><label class="field-label" for="tool-softness">نرمی لبه</label><output id="tool-softness-value">۰</output></div><input id="tool-softness" type="range" min="0" max="24" value="0"/><div class="recent-colors" id="recent-colors" aria-label="رنگ‌های اخیر"></div>
           <label class="check-line"><input id="tool-fill" type="checkbox"/> شکل توپر</label>
         </section>
         <section class="tool-section"><h3>لایه‌ها</h3><div class="layer-toolbar"><button id="layer-add" class="small-button">افزودن لایه</button><button id="layer-clear" class="small-button is-danger">پاک‌کردن لایه</button></div><div id="layers-list" class="layers-list"></div></section>
@@ -46,7 +46,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
   const host = root.querySelector('#konva-host');
   const W = 1000, H = 620;
   let stage, paperLayer, guideLayer, artLayers = [], activeLayer = 0;
-  let tool = 'pen', color = '#315C58', size = 6, opacity = 1, filled = false, drawing = null, mirror = null, recentColors=['#315C58','#B8793E','#D95B4B','#4778B8'];
+  let tool = 'pen', color = '#315C58', size = 6, opacity = 1, softness = 0, filled = false, drawing = null, mirror = null, recentColors=['#315C58','#B8793E','#D95B4B','#4778B8'];
   let undoStack = [], redoStack = [], selectedNode = null, scale = 1, title = studio==='completion'?'ایدهٔ تازه':'اثر بدون عنوان';
   const notifyDirty = () => { callbacks.onDirty?.(); setStatus('تغییرات ذخیره نشده'); };
   const setStatus = value => { const el=root.querySelector('#canvas-status'); if(el) el.textContent=value; };
@@ -163,7 +163,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     if(!p) return;
     const x=p.x,y=p.y;
     remember();
-    const common={stroke:color,strokeWidth:size,opacity,lineCap:'round',lineJoin:'round',fill:filled?color:undefined};
+    const common={stroke:color,strokeWidth:size,opacity,lineCap:'round',lineJoin:'round',fill:filled?color:undefined,shadowColor:color,shadowBlur:tool==='eraser'?0:softness,shadowOpacity:.35,shadowEnabled:softness>0,shadowForStrokeEnabled:true};
     if(tool==='dot') { drawing=new Konva.Circle({x,y,radius:Math.max(2,size/2),fill:color,opacity}); }
     else if(['pen','eraser','symmetry'].includes(tool)) {
       drawing=new Konva.Line({points:[x,y],...common,stroke:color,strokeWidth:size,globalCompositeOperation:tool==='eraser'?'destination-out':'source-over',tension:.25});
@@ -293,6 +293,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     root.querySelector('#tool-color').addEventListener('input',e=>{color=e.target.value;recentColors=[color,...recentColors.filter(c=>c!==color)].slice(0,7);renderRecentColors();});
     root.querySelector('#tool-size').addEventListener('input',e=>{size=Number(e.target.value);root.querySelector('#tool-size-value').textContent=size;});
     root.querySelector('#tool-opacity').addEventListener('input',e=>{opacity=Number(e.target.value)/100;root.querySelector('#tool-opacity-value').textContent=e.target.value+'٪';});
+    root.querySelector('#tool-softness').addEventListener('input',e=>{softness=Number(e.target.value);root.querySelector('#tool-softness-value').textContent=String(softness);});
     root.querySelector('#recent-colors').addEventListener('click',e=>{const b=e.target.closest('[data-recent-color]');if(!b)return;color=b.dataset.recentColor;root.querySelector('#tool-color').value=color;});
     root.querySelector('#tool-fill').addEventListener('change',e=>filled=e.target.checked);
     root.querySelector('#layer-add').addEventListener('click',addLayer);
