@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f3ed" />
+    <meta name="description" content="کارگاه تعاملی هنر پایه ششم" />
+    <title>کارگاه هنر | پایه ششم</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="صفحه اصلی هنر">
+          <span class="brand-mark">هـ</span>
+          <span><strong>کارگاه هنر</strong><small>یادگیری، تجربه، آفرینش</small></span>
+        </a>
+        <span class="grade-tag">پایه ششم</span>
+      </header>
+      <main class="page">
+        <section class="intro">
+          <p class="eyebrow">استودیوی خلاقیت · نسخه آزمایشی</p>
+          <h1>ایده‌ات را به تصویر تبدیل کن</h1>
+          <p>با ابزارهای ساده طراحی کن، تغییر بده و اثر خودت را نگه دار.</p>
+        </section>
+        <section class="studio" aria-label="کارگاه طراحی">
+          <div class="toolbar">
+            <div class="tool-group" role="group" aria-label="ابزار طراحی">
+              <button class="tool active" data-tool="pen" aria-pressed="true">قلم</button>
+              <button class="tool" data-tool="eraser" aria-pressed="false">پاک‌کن</button>
+              <button class="tool" data-tool="line" aria-pressed="false">خط</button>
+              <button class="tool" data-tool="rect" aria-pressed="false">مستطیل</button>
+              <button class="tool" data-tool="circle" aria-pressed="false">دایره</button>
+            </div>
+            <div class="tool-group settings">
+              <label>رنگ <input id="color" type="color" value="#315c58" /></label>
+              <label>ضخامت <input id="size" type="range" min="2" max="36" value="6" /></label>
+              <output id="size-value">۶</output>
+            </div>
+            <div class="tool-group actions">
+              <button id="undo" class="quiet" disabled>بازگشت</button>
+              <button id="redo" class="quiet" disabled>انجام دوباره</button>
+              <button id="clear" class="quiet">پاک‌کردن صفحه</button>
+              <button id="save" class="primary">ذخیره تصویر</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <div id="drawing-board" role="img" aria-label="صفحه سفید طراحی؛ با ماوس یا انگشت نقاشی کنید"></div>
+          </div>
+          <p class="hint">برای شروع، یک ابزار انتخاب کن و روی صفحه بکش. در این نسخه آثار فقط در همین نشست نگهداری می‌شوند.</p>
+        </section>
+        <section class="next-step">
+          <span class="step-number">۰۱</span>
+          <div><h2>تمرین پیشنهادی</h2><p>با خط‌های صاف، شکسته و منحنی، یک منظره خیالی بساز. لازم نیست شبیه نمونه‌ای باشد؛ انتخاب‌هایت را خودت انجام بده.</p></div>
+        </section>
+      </main>
+      <footer>پروژه آموزش هنر پایه ششم · نسخه آزمایشی فاز یک</footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
