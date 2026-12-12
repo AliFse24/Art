@@ -1,5 +1,5 @@
 import Konva from 'konva';
-import { downloadDataURL, safeFilename, showToast } from '../shared.js';
+import { downloadDataURL, downloadWatermarkedDataURL, safeFilename, showToast } from '../shared.js';
 
 const TOOLSETS = {
   drawing: [['pen','قلم آزاد'],['eraser','پاک‌کن'],['line','خط مستقیم'],['rect','مستطیل'],['ellipse','بیضی'],['triangle','مثلث'],['select','انتخاب']],
@@ -344,9 +344,9 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     const next=redoStack.pop();
     makeStage(JSON.parse(next));selectedNode=null;setStatus('تغییر دوباره اعمال شد');updateHistoryButtons();callbacks.onDirty?.();
   }
-  function exportPNG() {
+  async function exportPNG() {
     const uri=withoutTransformer(()=>stage.toDataURL({pixelRatio:2,mimeType:'image/png'}));
-    downloadDataURL(uri,safeFilename(title)+'.png');
+    await downloadWatermarkedDataURL(uri,safeFilename(title)+'.png');
   }
   function withoutTransformer(callback){
     const transformers=stage.find('.selection-transformer');transformers.forEach(node=>node.visible(false));stage.batchDraw();
