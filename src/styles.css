@@ -76,3 +76,39 @@
 .mission-finish{background:#f7faf7}
 .mission-finish button:disabled{background:#dce7df;color:#496452;border-color:#dce7df;opacity:1}
 @media(max-width:680px){.mission-hub-intro{align-items:flex-start;flex-direction:column}.mission-total{width:100%;grid-template-columns:auto 1fr;align-items:center;text-align:right}.mission-grid{grid-template-columns:1fr}.mission-detail-hero{align-items:flex-start}.mission-symbol.large{width:52px;height:52px;font-size:27px}.mission-work-panel,.mission-finish{align-items:stretch;flex-direction:column}.mission-work-panel button,.mission-finish button{width:100%}}
+
+/* Phase 5 — local teacher workspace */
+.learner-panel,.assigned-missions,.teacher-panel{background:#fffefa;border:1px solid var(--border);border-radius:14px;padding:17px;margin-top:15px}
+.learner-panel{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.learner-panel strong{font-size:13px}.learner-panel p:not(.eyebrow){font-size:10px;color:var(--muted);margin:5px 0 0;line-height:1.8}
+.learner-panel select{min-width:210px;max-width:100%;border:1px solid var(--border);border-radius:8px;padding:10px;background:white;font:inherit;font-size:11px}
+.assigned-missions>p{margin:0 0 10px}.assigned-mission-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+.assigned-mission-list article{display:grid;gap:7px;padding:12px;border:1px solid var(--border);border-radius:10px}
+.assigned-mission-list strong{font-size:11px}.assigned-mission-list small{font-size:10px;color:var(--muted);line-height:1.8}
+.teacher-hub{display:grid;gap:15px}.teacher-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px;background:var(--mist);border-radius:16px}
+.teacher-hero h1{font-size:30px;margin:0 0 8px}.teacher-hero p:not(.eyebrow){font-size:11px;line-height:1.9;color:var(--muted);margin:0;max-width:640px}
+.teacher-count{display:grid;grid-template-columns:auto auto;gap:4px 10px;align-items:center;padding:13px;background:#fffefa;border:1px solid var(--border);border-radius:11px}
+.teacher-count strong{font-size:19px;color:var(--teal);font-variant-numeric:tabular-nums}.teacher-count span{font-size:9px;color:var(--muted)}
+.teacher-warning{padding:11px 13px;background:#f8eee5;border:1px solid #ead8c7;border-radius:10px;color:#73553d;font-size:10px;line-height:1.9}
+.teacher-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.teacher-panel h2{font-size:15px;margin:0 0 13px}.teacher-form{display:grid;gap:10px}
+.teacher-form label{display:grid;gap:5px;font-size:10px;color:var(--muted)}
+.teacher-form input,.teacher-form select,.teacher-form textarea{width:100%;min-width:0;border:1px solid var(--border);border-radius:8px;background:#fff;padding:9px;font:inherit;font-size:11px;color:var(--ink)}
+.teacher-form textarea{resize:vertical;line-height:1.8}
+.teacher-class-list,.assignment-list,.lesson-list,.teacher-work-list{display:grid;gap:9px;margin-top:13px}
+.teacher-class,.assignment-list article,.lesson-list article,.teacher-work{border:1px solid var(--border);border-radius:10px;padding:12px;display:grid;gap:9px}
+.teacher-class>div:first-child,.assignment-list article>div,.teacher-work>div,.lesson-list article>div:first-child{display:grid;gap:4px}
+.teacher-class strong,.assignment-list strong,.teacher-work strong,.lesson-list strong{font-size:11px}
+.teacher-class small,.assignment-list small,.teacher-work small,.lesson-list small{font-size:9px;color:var(--muted);line-height:1.8}
+.student-add-form{display:flex;gap:6px}.student-add-form input{flex:1;min-width:0;border:1px solid var(--border);border-radius:7px;padding:8px;font:inherit;font-size:10px}
+.student-chip-list{display:flex;gap:6px;flex-wrap:wrap}
+.student-chip-list span{display:inline-flex;align-items:center;gap:6px;background:var(--mist);border-radius:20px;padding:4px 8px;font-size:9px}
+.student-chip-list button{border:0;background:transparent;color:#a34b42;padding:0 2px}
+.assignment-list article,.teacher-work,.lesson-list article{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.assignment-list article>div,.teacher-work>div,.lesson-list article>div:first-child{flex:1;min-width:0}
+.teacher-work p{font-size:10px;line-height:1.8;color:var(--muted);margin:3px 0 0;overflow-wrap:anywhere}
+.teacher-work .small-button,.lesson-actions{flex:none}
+.lesson-list article a{font-size:10px;color:var(--teal);margin-top:5px}
+.lesson-actions{display:flex;gap:6px;align-items:center}
+.teacher-panel>.panel-heading{margin-bottom:5px}
+@media(max-width:720px){.teacher-columns{grid-template-columns:1fr}.teacher-hero{align-items:flex-start;flex-direction:column}.learner-panel{align-items:stretch;flex-direction:column}.learner-panel select{width:100%;min-width:0}.teacher-count{width:100%;max-width:200px}.assignment-list article,.teacher-work,.lesson-list article{align-items:flex-start}.lesson-actions{flex-direction:column}.student-add-form{flex-wrap:wrap}}
