@@ -80,7 +80,7 @@ async function saveCurrent(){
  try{
   const data=currentModule.getData();
   const title=(currentModule.getTitle?.()||document.querySelector('#art-title')?.value||document.querySelector('#story-title')?.value||currentRecord?.title||STUDIOS.find(s=>s.id===currentStudio).title).trim();
-  const record=makeRecord({id:currentRecord?.id,title,studio:currentStudio,data,createdAt:currentRecord?.createdAt,thumbnail:currentRecord?.thumbnail||null});
+  const record=makeRecord({id:currentRecord?.id,title,studio:currentStudio,data,createdAt:currentRecord?.createdAt,thumbnail:currentModule.getThumbnail?.()||currentRecord?.thumbnail||null});
   await artworkStore.save(record);currentRecord=record;setSavedStatus('ذخیره شد');showToast('اثر در همین مرورگر ذخیره شد.','success');
  }catch(error){showToast(error.message||'ذخیره‌سازی انجام نشد.','error');}
 }
