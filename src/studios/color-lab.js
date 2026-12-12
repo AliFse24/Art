@@ -1,5 +1,5 @@
 import { artworkStore, makeRecord } from '../storage.js';
-import { downloadDataURL, safeFilename, showToast, escapeHTML } from '../shared.js';
+import { downloadPresentationPNG, safeFilename, showToast, escapeHTML } from '../shared.js';
 
 const hueColors=['#E53935','#EF6C00','#F9A825','#9E9D24','#43A047','#00897B','#00ACC1','#1E88E5','#3949AB','#5E35B1','#8E24AA','#D81B60'];
 const hueNames=['قرمز','قرمز-نارنجی','نارنجی','زرد-نارنجی','زرد','زرد-سبز','سبز','آبی-سبز','آبی','آبی-بنفش','بنفش','قرمز-بنفش'];
@@ -96,12 +96,13 @@ export function mountColorLab(root, initialData, callbacks={}){
     else{const record=await artworkStore.get(id);if(record){base=record.data.base;mode=record.data.mode;palette=[...record.data.palette];paletteName=record.title;render();setDirty();}}
   });
   root.querySelector('#palette-export').addEventListener('click',()=>exportPalette());
-  function exportPalette(){
+  async function exportPalette(){
+    const studentName=callbacks.getStudentName?.();if(!studentName)return;
     const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=420;const ctx=canvas.getContext('2d');
     ctx.fillStyle='#fffefa';ctx.fillRect(0,0,1200,420);ctx.fillStyle='#202b2a';ctx.font='bold 34px Tahoma';ctx.fillText(paletteName||'پالت من',80,85);
     const width=Math.min(170,(1040-((palette.length-1)*12))/Math.max(1,palette.length));
     palette.forEach((c,i)=>{const x=80+i*(width+12);ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,130,width,180,18);ctx.fill();ctx.fillStyle='#202b2a';ctx.font='18px Arial';ctx.fillText(c,x,345);});
-    downloadDataURL(canvas.toDataURL('image/png'),safeFilename(paletteName)+'.png');
+    await downloadPresentationPNG(canvas.toDataURL('image/png'),safeFilename(paletteName+'-'+studentName)+'.png',paletteName,studentName);
   }
   render();renderMix();renderSaved();
   return {getData:()=>({base,mode,palette:[...palette],name:paletteName}),getTitle:()=>paletteName,getThumbnail:()=>{const cv=document.createElement('canvas');cv.width=320;cv.height=100;const cx=cv.getContext('2d');palette.forEach((v,i)=>{cx.fillStyle=v;cx.fillRect(i*320/Math.max(1,palette.length),0,320/Math.max(1,palette.length),100);});return cv.toDataURL('image/webp',.6);},destroy(){}};
