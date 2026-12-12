@@ -86,7 +86,7 @@ export function mountColorLab(root, initialData, callbacks={}){
   root.querySelector('#palette-from-harmony').addEventListener('click',()=>{palette=[...new Set([...palette,...harmonyColors(base,mode)])];render();setDirty();});
   root.querySelector('#palette-new-color').addEventListener('change',e=>{if(!palette.includes(e.target.value))palette.push(e.target.value);render();setDirty();});
   root.querySelector('#palette-save').addEventListener('click',async()=>{
-    try{const record=makeRecord({title:paletteName,studio:'color',data:{base,mode,palette:[...palette]}});await artworkStore.save(record);await renderSaved();callbacks.onSaved?.();showToast('پالت ذخیره شد.','success');}
+    try{const record=makeRecord({title:paletteName,studio:'color',data:{base,mode,palette:[...palette]}});await artworkStore.save(record);await renderSaved();callbacks.onSaved?.(record);showToast('پالت ذخیره شد.','success');}
     catch(error){showToast(error.message,'error');}
   });
   root.querySelector('#saved-palettes-v2').addEventListener('click',async e=>{
