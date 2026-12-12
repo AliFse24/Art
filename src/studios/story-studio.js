@@ -87,5 +87,5 @@ export function mountStoryStudio(root,initialData,callbacks={}){
     const w=window.open('','_blank');if(!w){showToast('پنجرهٔ چاپ مسدود شد؛ اجازهٔ بازشدن پنجره را فعال کن.','error');return;}w.document.write(html);w.document.close();
   }
   render();
-  return {getData:()=>({title,frames:frames.map(f=>({...f,strokes:f.strokes.map(s=>({...s,points:[...s.points]}))}))}),getTitle:()=>title,exportPNG,destroy(){}};
+  return {getData:()=>({title,frames:frames.map(f=>({...f,strokes:f.strokes.map(s=>({...s,points:[...s.points]}))}))}),getTitle:()=>title,exportPNG,getThumbnail:()=>{const cv=root.querySelector('[data-frame-canvas="0"]');return cv?cv.toDataURL('image/webp',.55):null;},destroy(){}};
 }
