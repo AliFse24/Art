@@ -104,5 +104,5 @@ export function mountColorLab(root, initialData, callbacks={}){
     downloadDataURL(canvas.toDataURL('image/png'),safeFilename(paletteName)+'.png');
   }
   render();renderMix();renderSaved();
-  return {getData:()=>({base,mode,palette:[...palette],name:paletteName}),getTitle:()=>paletteName,destroy(){}};
+  return {getData:()=>({base,mode,palette:[...palette],name:paletteName}),getTitle:()=>paletteName,getThumbnail:()=>{const cv=document.createElement('canvas');cv.width=320;cv.height=100;const cx=cv.getContext('2d');palette.forEach((v,i)=>{cx.fillStyle=v;cx.fillRect(i*320/Math.max(1,palette.length),0,320/Math.max(1,palette.length),100);});return cv.toDataURL('image/webp',.6);},destroy(){}};
 }
