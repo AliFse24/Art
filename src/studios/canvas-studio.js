@@ -35,7 +35,7 @@ export function canvasStudioMarkup(studio) {
         ${studio==='completion'?`<section class="tool-section"><h3>نقطهٔ شروع</h3><div class="starter-list">${STARTERS.map(s=>`<button class="starter-choice" data-starter="${s.id}"><strong>${s.name}</strong><small>${s.hint}</small></button>`).join('')}</div></section>`:''}
       </aside>
       <section class="canvas-area">
-        <div class="canvas-actions"><label class="title-field">عنوان اثر<input id="art-title" maxlength="100" value="${studio==='completion'?'ایدهٔ تازه':'اثر بدون عنوان'}"/></label><span id="canvas-status" role="status">آمادهٔ خلق</span><div class="action-group"><button id="history-undo" class="action-button">واگردانی</button><button id="history-redo" class="action-button">ازنو</button><button id="canvas-export" class="action-button action-primary">دریافت PNG</button></div></div>
+        <div class="canvas-actions"><label class="title-field">عنوان اثر<input id="art-title" maxlength="100" value="${studio==='completion'?'ایدهٔ تازه':'اثر بدون عنوان'}"/></label><span id="canvas-status" role="status">آمادهٔ خلق</span><div class="action-group"><button id="history-undo" class="action-button">واگردانی</button><button id="history-redo" class="action-button">ازنو</button><button id="canvas-export" class="action-button action-primary">دریافت PNG</button><button id="canvas-save-copy" class="action-button">ذخیره نسخهٔ جداگانه</button></div></div>
         <div class="canvas-outer"><div id="konva-host" class="konva-host" role="img" aria-label="بوم ترسیم؛ برای کار با آن از ابزارهای نام‌گذاری‌شده استفاده کن."></div></div>
         <div class="canvas-foot"><span>میانبرها: Ctrl+Z واگردانی، Ctrl+Y ازنو، Delete حذف شیء انتخاب‌شده.</span><button id="canvas-new" class="text-button">شروع اثر تازه</button></div>
       </section>
@@ -307,7 +307,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     root.querySelector('#grid-toggle').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',String(on));addGrid();});
     root.querySelector('#history-undo').addEventListener('click',undo);
     root.querySelector('#history-redo').addEventListener('click',redo);
-    root.querySelector('#canvas-export').addEventListener('click',exportPNG);
+    root.querySelector('#canvas-export').addEventListener('click',exportPNG);\n    root.querySelector('#canvas-save-copy').addEventListener('click',()=>callbacks.onSaveCopy?.(getData(),title,stage.toDataURL({pixelRatio:.25,mimeType:'image/png'})));
     root.querySelector('#canvas-new').addEventListener('click',()=>{if(confirm('اثر تازه‌ای آغاز شود؟ تغییرات ذخیره‌نشده از بین می‌روند.')){makeStage();undoStack=[];redoStack=[];remember();notifyDirty();}});
     root.querySelector('#art-title').addEventListener('input',e=>{title=e.target.value;callbacks.onTitle?.(title);notifyDirty();});
     root.querySelectorAll('[data-starter]').forEach(button=>button.addEventListener('click',()=>addStarter(button.dataset.starter)));
