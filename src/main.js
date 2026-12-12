@@ -41,7 +41,7 @@ function earnedBadges(){const count=MISSIONS.filter(m=>missionProgress(m.id).com
 
 function shell(content){
  app.innerHTML=`
-  <header class="topbar"><a href="#" class="brand" data-home><span class="brand-mark">ک</span><span><strong>کارگاه هنر</strong><small>یادگیری، تجربه، آفرینش</small></span></a><nav class="topnav"><button data-home>خانه</button><button data-missions>مأموریت‌ها</button><button data-portfolio>پوشهٔ آثار</button><button data-teacher>بخش معلم 🔒</button><button data-backup>پشتیبان‌گیری</button></nav></header>
+  <header class="topbar"><a href="#" class="brand" data-home><span class="brand-mark">ک</span><span><strong>کارگاه هنر</strong><small>یادگیری، تجربه، آفرینش</small></span></a><nav class="topnav"><button data-home>خانه</button><button data-missions>مأموریت‌ها</button><button data-portfolio>پوشهٔ آثار</button><button data-teacher>بخش معلم</button><button data-backup>پشتیبان‌گیری</button></nav></header>
   <main class="page-wrap">${content}</main><footer class="footer">کارگاه هنر <span>محیط تجربه و آفرینش هنری</span><span class="footer-note">داده‌ها به‌صورت محلی در همین مرورگر نگهداری می‌شوند.</span></footer>`;
  app.querySelectorAll('[data-home]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();goHome();}));
  app.querySelectorAll('[data-portfolio]').forEach(b=>b.addEventListener('click',showPortfolio));
@@ -97,19 +97,57 @@ async function completeMission(id){
 
 
 function showTeacherWorkspace(){
- if(dirty&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره خارج می‌شوی؟'))return;
+ if(import.meta.env.VITE_STUDENT_RELEASE==='true'){
+  if(dirty&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره خارج می‌شوی؟'))return;
+  disposeModule();currentStudio=null;currentRecord=null;dirty=false;activeMissionId=null;
+  shell(`
+   <section class="teacher-lock-screen">
+    <div class="teacher-lock-emblem" aria-hidden="true">⌑</div>
+    <p class="eyebrow">دسترسی محدود</p>
+    <h1>فضای معلم قفل است</h1>
+    <p>این بخش در نسخهٔ تحویلیِ دانش‌آموزی غیرفعال شده است. ابزارهای مدیریتی فقط در نسخهٔ توسعهٔ پروژه نگهداری می‌شوند.</p>
+    <div class="teacher-lock-signature">ویژهٔ طراح و مدرس پروژه · علی فروزنده هفشجانی</div>
+    <button class="primary-button" data-lock-home>بازگشت به کارگاه</button>
+   </section>`);
+  app.querySelector('[data-lock-home]').addEventListener('click',()=>goHome(true));
+  return;
+ }
+
+ if(dirty&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره به بخش معلم بروی؟'))return;
  disposeModule();currentStudio=null;currentRecord=null;dirty=false;activeMissionId=null;
+ const students=studentList(teacherData),recordsCache=[];
+ artworkStore.all().then(records=>{recordsCache.push(...records);renderTeacherWorks(recordsCache);});
  shell(`
-  <section class="teacher-lock-screen">
-   <div class="teacher-lock-emblem" aria-hidden="true">⌑</div>
-   <p class="eyebrow">دسترسی محدود</p>
-   <h1>فضای معلم قفل است</h1>
-   <p>این بخش در نسخهٔ تحویلیِ دانش‌آموزی غیرفعال شده است. ابزارهای مدیریتی فقط در نسخهٔ توسعهٔ پروژه نگهداری می‌شوند.</p>
-   <div class="teacher-lock-signature">ویژهٔ طراح و مدرس پروژه · علی فروزنده هفشجانی</div>
-   <button class="primary-button" data-lock-home>بازگشت به کارگاه</button>
+  <section class="teacher-hub">
+   <div class="teacher-hero"><div><p class="eyebrow">مدیریت آموزشی محلی</p><h1>فضای معلم</h1><p>مدیریت کلاس‌ها، تعریف فعالیت، مشاهدهٔ آثار و ثبت بازخورد. اطلاعات فقط در همین مرورگر نگهداری می‌شود.</p></div><div class="teacher-count"><strong>${teacherData.classes.length}</strong><span>کلاس</span><strong>${students.length}</strong><span>دانش‌آموز</span></div></div>
+   <div class="teacher-warning">این نسخه حساب کاربری یا همگام‌سازی ابری ندارد و بخش معلم با رمز محافظت نمی‌شود. روی دستگاه مشترک، اطلاعات دانش‌آموزان را با نام مستعار ثبت کن.</div>
+   <div class="teacher-columns">
+    <section class="teacher-panel"><h2>کلاس‌ها و دانش‌آموزان</h2><form id="class-form" class="teacher-form"><label>نام کلاس<input name="className" maxlength="60" required placeholder="مثلاً پایه ششم ـ گروه الف"/></label><button class="small-button action-primary">افزودن کلاس</button></form>
+    <div class="teacher-class-list">${teacherData.classes.map(c=>`<article class="teacher-class"><div><strong>${escapeHTML(c.name)}</strong><small>${c.students.length} دانش‌آموز</small></div><div class="teacher-item-actions"><button class="small-button" data-edit-class="${c.id}">ویرایش نام</button><button class="text-button is-danger" data-delete-class="${c.id}">حذف کلاس</button></div><form class="student-add-form" data-add-student="${c.id}"><input name="studentName" maxlength="50" required placeholder="نام مستعار دانش‌آموز"/><button class="small-button">افزودن</button></form><div class="student-chip-list">${c.students.map(st=>`<span>${escapeHTML(st.name)} <button data-edit-student="${c.id}|${st.id}" aria-label="ویرایش نام دانش‌آموز">✎</button><button data-delete-student="${c.id}|${st.id}" aria-label="حذف دانش‌آموز">×</button></span>`).join('')}</div></article>`).join('')||'<p class="empty-state">هنوز کلاسی تعریف نشده است.</p>'}</div></section>
+    <section class="teacher-panel"><h2>واگذاری مأموریت</h2><form id="assignment-form" class="teacher-form"><label>کلاس<select name="classId" required>${teacherData.classes.map(c=>`<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('')}</select></label><label>مأموریت<select name="missionId" required>${MISSIONS.map(m=>`<option value="${m.id}">${escapeHTML(m.title)}</option>`).join('')}</select></label><label>عنوان فعالیت<input name="title" maxlength="90" placeholder="اختیاری"/></label><label>مهلت انجام<input name="dueDate" type="date"/></label><label>توضیح معلم<textarea name="instructions" rows="3" maxlength="500" placeholder="راهنمایی یا انتظار ویژه برای این فعالیت"></textarea></label><button class="primary-button" ${teacherData.classes.length?'':'disabled'}>واگذاری به کلاس</button></form><div class="assignment-list">${teacherData.assignments.map(a=>{const c=teacherData.classes.find(x=>x.id===a.classId),m=MISSIONS.find(x=>x.id===a.missionId);return `<article><div><strong>${escapeHTML(a.title||m?.title||'فعالیت')}</strong><small>${escapeHTML(c?.name||'کلاس حذف‌شده')} · ${a.dueDate?'مهلت: '+escapeHTML(a.dueDate):'بدون مهلت'}</small></div><div class="teacher-item-actions"><button class="small-button" data-edit-assignment="${a.id}">ویرایش</button><button class="text-button is-danger" data-delete-assignment="${a.id}">حذف</button></div></article>`;}).join('')||'<p class="muted-note">هنوز فعالیتی واگذار نشده است.</p>'}</div></section>
+   </div>
+   <section class="teacher-panel"><div class="panel-heading"><h2>پوشهٔ کار و بازخورد</h2><button class="small-button" id="teacher-report">خروجی گزارش JSON</button></div><div id="teacher-work-list" class="teacher-work-list"><p class="muted-note">در حال بارگذاری آثار…</p></div></section>
+   <section class="teacher-panel"><h2>محتوای آموزشی شخصی</h2><form id="lesson-form" class="teacher-form"><label>عنوان درس یا فعالیت<input name="title" maxlength="90" required/></label><label>هدف یادگیری<input name="objective" maxlength="240" required/></label><label>متن و راهنمای تدریس<textarea name="content" rows="4" maxlength="4000" required></textarea></label><label>پیوند منبع (اختیاری)<input name="resourceUrl" type="url" placeholder="https://..."/></label><button class="small-button action-primary">ذخیرهٔ محتوا</button></form><div class="lesson-list">${teacherData.lessons.map(l=>`<article><div><strong>${escapeHTML(l.title)}</strong><p>${escapeHTML(l.objective)}</p><small>${escapeHTML(l.content.slice(0,240))}</small>${l.resourceUrl?`<a href="${escapeHTML(l.resourceUrl)}" target="_blank" rel="noopener noreferrer">مشاهدهٔ منبع</a>`:''}</div><div class="lesson-actions"><button class="small-button" data-edit-lesson="${l.id}">ویرایش</button><button class="text-button is-danger" data-delete-lesson="${l.id}">حذف</button></div></article>`).join('')||'<p class="muted-note">هنوز محتوایی ثبت نشده است.</p>'}</div></section>
   </section>`);
- app.querySelector('[data-lock-home]').addEventListener('click',()=>goHome(true));
- return;
+ const renderTeacherWorks=records=>{
+  const list=app.querySelector('#teacher-work-list');if(!list)return;
+  const tagged=records.filter(r=>r.studentId);
+  list.innerHTML=tagged.length?tagged.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).map(r=>{const student=findStudent(teacherData,r.studentId);return `<article class="teacher-work"><div><strong>${escapeHTML(r.title)}</strong><small>${escapeHTML(student?.name||'دانش‌آموز حذف‌شده')} · ${escapeHTML(student?.className||'')} · ${formatDate(r.updatedAt)}</small><p>${escapeHTML(r.teacherFeedback||'هنوز بازخوردی ثبت نشده است')}</p></div><button class="small-button" data-feedback-work="${r.id}">ثبت بازخورد</button></article>`;}).join(''):'<p class="empty-state">هنوز اثری با پروفایل دانش‌آموز ذخیره نشده است. دانش‌آموز باید ابتدا در صفحهٔ خانه پروفایل خود را انتخاب کند.</p>';
+  list.querySelectorAll('[data-feedback-work]').forEach(b=>b.addEventListener('click',async()=>{const record=records.find(x=>x.id===b.dataset.feedbackWork);if(!record)return;const value=prompt('بازخورد معلم برای این اثر:',record.teacherFeedback||'');if(value===null)return;record.teacherFeedback=value.trim().slice(0,1500);record.feedbackAt=new Date().toISOString();await artworkStore.save(record);renderTeacherWorks(records);showToast('بازخورد ذخیره شد.','success');}));
+ };
+ app.querySelector('#class-form').addEventListener('submit',e=>{e.preventDefault();const name=new FormData(e.currentTarget).get('className').trim();if(!name)return;teacherData.classes.push({id:localId('class'),name,students:[]});persistTeacherData();showTeacherWorkspace();});
+ app.querySelectorAll('[data-add-student]').forEach(form=>form.addEventListener('submit',e=>{e.preventDefault();const group=teacherData.classes.find(c=>c.id===form.dataset.addStudent);const name=new FormData(form).get('studentName').trim();if(!group||!name)return;group.students.push({id:localId('student'),name});persistTeacherData();showTeacherWorkspace();}));
+ app.querySelectorAll('[data-edit-class]').forEach(b=>b.addEventListener('click',()=>{const group=teacherData.classes.find(c=>c.id===b.dataset.editClass);if(!group)return;const name=prompt('نام کلاس',group.name);if(name===null||!name.trim())return;group.name=name.trim().slice(0,60);persistTeacherData();showTeacherWorkspace();}));
+ app.querySelectorAll('[data-delete-class]').forEach(b=>b.addEventListener('click',()=>{if(!confirm('کلاس و فهرست دانش‌آموزان آن حذف شود؟ آثار قبلی حذف نمی‌شوند.'))return;teacherData.classes=teacherData.classes.filter(c=>c.id!==b.dataset.deleteClass);teacherData.assignments=teacherData.assignments.filter(a=>a.classId!==b.dataset.deleteClass);persistTeacherData();showTeacherWorkspace();}));
+ app.querySelectorAll('[data-edit-student]').forEach(b=>b.addEventListener('click',()=>{const [cid,sid]=b.dataset.editStudent.split('|');const group=teacherData.classes.find(c=>c.id===cid),student=group?.students.find(x=>x.id===sid);if(!student)return;const name=prompt('نام مستعار دانش‌آموز',student.name);if(name===null||!name.trim())return;student.name=name.trim().slice(0,50);persistTeacherData();showTeacherWorkspace();}));
+ app.querySelectorAll('[data-delete-student]').forEach(b=>b.addEventListener('click',()=>{const [cid,sid]=b.dataset.deleteStudent.split('|');const group=teacherData.classes.find(c=>c.id===cid);if(!group)return;group.students=group.students.filter(st=>st.id!==sid);if(currentStudentId===sid){currentStudentId='';localStorage.removeItem('art-workshop-current-student');}persistTeacherData();showTeacherWorkspace();}));
+ app.querySelector('#assignment-form').addEventListener('submit',e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));teacherData.assignments.push({id:localId('assignment'),classId:data.classId,missionId:data.missionId,title:data.title.trim().slice(0,90),dueDate:data.dueDate,instructions:data.instructions.trim().slice(0,500),active:true,createdAt:new Date().toISOString()});persistTeacherData();showTeacherWorkspace();});
+ app.querySelectorAll('[data-edit-assignment]').forEach(b=>b.addEventListener('click',()=>{const item=teacherData.assignments.find(a=>a.id===b.dataset.editAssignment);if(!item)return;const title=prompt('عنوان فعالیت',item.title||'');if(title===null)return;const instructions=prompt('توضیح معلم',item.instructions||'');if(instructions===null)return;const dueDate=prompt('مهلت انجام به شکل YYYY-MM-DD (خالی = بدون مهلت)',item.dueDate||'');if(dueDate===null)return;if(dueDate&&!/^\d{4}-\d{2}-\d{2}$/.test(dueDate))return showToast('قالب تاریخ معتبر نیست.','error');Object.assign(item,{title:title.trim().slice(0,90),instructions:instructions.trim().slice(0,500),dueDate});persistTeacherData();showTeacherWorkspace();}));
+ app.querySelectorAll('[data-delete-assignment]').forEach(b=>b.addEventListener('click',()=>{teacherData.assignments=teacherData.assignments.filter(a=>a.id!==b.dataset.deleteAssignment);persistTeacherData();showTeacherWorkspace();}));
+ app.querySelector('#lesson-form').addEventListener('submit',e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));if(data.resourceUrl&&!/^https:\/\//i.test(data.resourceUrl))return showToast('پیوند منبع باید با https شروع شود.','error');teacherData.lessons.push({id:localId('lesson'),title:data.title.trim(),objective:data.objective.trim(),content:data.content.trim(),resourceUrl:data.resourceUrl.trim(),updatedAt:new Date().toISOString()});persistTeacherData();showTeacherWorkspace();});
+ app.querySelectorAll('[data-edit-lesson]').forEach(b=>b.addEventListener('click',()=>{const lesson=teacherData.lessons.find(l=>l.id===b.dataset.editLesson);if(!lesson)return;const title=prompt('عنوان درس یا فعالیت',lesson.title);if(title===null)return;const objective=prompt('هدف یادگیری',lesson.objective);if(objective===null)return;const content=prompt('متن و راهنمای تدریس',lesson.content);if(content===null)return;const resourceUrl=prompt('پیوند منبع (اختیاری)',lesson.resourceUrl||'');if(resourceUrl===null)return;if(resourceUrl&&!/^https:\/\//i.test(resourceUrl))return showToast('پیوند منبع باید با https شروع شود.','error');Object.assign(lesson,{title:title.trim().slice(0,90),objective:objective.trim().slice(0,240),content:content.trim().slice(0,4000),resourceUrl:resourceUrl.trim(),updatedAt:new Date().toISOString()});persistTeacherData();showTeacherWorkspace();}));
+ app.querySelectorAll('[data-delete-lesson]').forEach(b=>b.addEventListener('click',()=>{teacherData.lessons=teacherData.lessons.filter(l=>l.id!==b.dataset.deleteLesson);persistTeacherData();showTeacherWorkspace();}));
+ app.querySelector('#teacher-report').addEventListener('click',()=>{const report={format:'art-workshop-teacher-report',version:1,exportedAt:new Date().toISOString(),classes:teacherData.classes,assignments:teacherData.assignments,lessons:teacherData.lessons,artworks:recordsCache.map(r=>({id:r.id,title:r.title,studentId:r.studentId,classId:r.classId,studio:r.studio,updatedAt:r.updatedAt,teacherFeedback:r.teacherFeedback||''})),missionProgress:missionState};downloadBlob(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),'art-workshop-teacher-report.json');});
 }
 
 function goHome(skipConfirm=false){
