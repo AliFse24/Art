@@ -121,6 +121,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
   }
   function makeStage(json=null) {
     if(stage) stage.destroy();
+    selectedNode=null;drawing=null;mirror=null;
     host.innerHTML='';
     if(json) {
       stage=Konva.Node.create(json,host);
@@ -298,7 +299,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     root.querySelector('#tool-fill').addEventListener('change',e=>filled=e.target.checked);
     root.querySelector('#layer-add').addEventListener('click',addLayer);
     root.querySelector('#layers-list').addEventListener('click',layerAction);
-    root.querySelector('#layer-clear').addEventListener('click',()=>{if(confirm('محتوای لایهٔ فعال پاک شود؟')){remember();active().destroyChildren();active().batchDraw();notifyDirty();}});
+    root.querySelector('#layer-clear').addEventListener('click',()=>{if(confirm('محتوای لایهٔ فعال پاک شود؟')){remember();active().destroyChildren();selectedNode=null;active().batchDraw();notifyDirty();}});
     root.querySelector('#paper-color').addEventListener('input',e=>{remember();paperLayer.findOne('.paper').fill(e.target.value);paperLayer.batchDraw();notifyDirty();});
     root.querySelector('#paper-transparent').addEventListener('change',e=>{remember();paperLayer.visible(!e.target.checked);notifyDirty();});
     root.querySelector('#zoom-in').addEventListener('click',()=>{scale=Math.min(1.5,scale+.1);applyScale();});
