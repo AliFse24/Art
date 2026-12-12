@@ -104,15 +104,14 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     }
     const updatePointer = event => {
       if(event.cancelable) event.preventDefault();
-      stage.setPointersPositions(event);
     };
     pointerHandlers = {
       down: event => {
         updatePointer(event);
         try { host.setPointerCapture(event.pointerId); } catch {}
-        onPointerDown({evt:event});
+        onPointerDown({evt:event, point:getCanvasPoint(event)});
       },
-      move: event => { updatePointer(event); onPointerMove(); },
+      move: event => { updatePointer(event); onPointerMove(event); },
       up: event => {
         updatePointer(event);
         onPointerUp();
@@ -187,10 +186,18 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     });
     stage.container().style.cursor=tool==='select'?'default':'crosshair';
   }
+  function getCanvasPoint(event) {
+    const rect=host.getBoundingClientRect();
+    if(!rect.width || !rect.height) return null;
+    return {
+      x:(event.clientX-rect.left)*(W/rect.width),
+      y:(event.clientY-rect.top)*(H/rect.height)
+    };
+  }
   function onPointerDown(event) {
-    if(event.evt?.button!==undefined && event.evt.button!==0) return;
+    if(event.evt?.pointerType==='mouse' && event.evt.button!==0) return;
     if(tool==='select' || active().getAttr('locked')) return;
-    const p=stage.getPointerPosition();
+    const p=event.point || getCanvasPoint(event.evt);
     if(!p) return;
     const x=p.x,y=p.y;
     remember();
@@ -212,9 +219,9 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     }
     if(drawing) { drawing.setAttr('originX',x); drawing.setAttr('originY',y); if(!drawing.getParent()) active().add(drawing); active().batchDraw(); }
   }
-  function onPointerMove() {
+  function onPointerMove(event) {
     if(!drawing || !stage) return;
-    const p=stage.getPointerPosition(); if(!p)return;
+    const p=getCanvasPoint(event); if(!p)return;
     const x=p.x,y=p.y,ox=drawing.getAttr('originX'),oy=drawing.getAttr('originY');
     if(drawing.className==='Line') {
       const points=drawing.points();
