@@ -307,7 +307,8 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     root.querySelector('#grid-toggle').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',String(on));addGrid();});
     root.querySelector('#history-undo').addEventListener('click',undo);
     root.querySelector('#history-redo').addEventListener('click',redo);
-    root.querySelector('#canvas-export').addEventListener('click',exportPNG);\n    root.querySelector('#canvas-save-copy').addEventListener('click',()=>callbacks.onSaveCopy?.(getData(),title,stage.toDataURL({pixelRatio:.25,mimeType:'image/png'})));
+    root.querySelector('#canvas-export').addEventListener('click',exportPNG);
+    root.querySelector('#canvas-save-copy').addEventListener('click',()=>callbacks.onSaveCopy?.(getData(),title,stage.toDataURL({pixelRatio:.25,mimeType:'image/png'})));
     root.querySelector('#canvas-new').addEventListener('click',()=>{if(confirm('اثر تازه‌ای آغاز شود؟ تغییرات ذخیره‌نشده از بین می‌روند.')){makeStage();undoStack=[];redoStack=[];remember();notifyDirty();}});
     root.querySelector('#art-title').addEventListener('input',e=>{title=e.target.value;callbacks.onTitle?.(title);notifyDirty();});
     root.querySelectorAll('[data-starter]').forEach(button=>button.addEventListener('click',()=>addStarter(button.dataset.starter)));
