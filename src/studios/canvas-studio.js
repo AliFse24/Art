@@ -78,7 +78,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     guideLayer=layers.find(l=>l.name()==='guide-layer');
     if(!paperLayer){
       paperLayer=new Konva.Layer({name:'paper-layer',listening:false});
-      const oldPaper=layers.flatMap(item=>item.find('.paper').toArray())[0];
+      const oldPaper=stage.findOne('.paper');
       if(oldPaper){oldPaper.moveTo(paperLayer);oldPaper.listening(false);}
       else paperLayer.add(new Konva.Rect({x:0,y:0,width:W,height:H,fill:'#fffefa',name:'paper',listening:false}));
       stage.add(paperLayer);paperLayer.moveToBottom();
@@ -161,7 +161,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     if(tool==='select' || active().getAttr('locked')) return;
     const p=stage.getPointerPosition();
     if(!p) return;
-    const x=p.x/scale,y=p.y/scale;
+    const x=p.x,y=p.y;
     remember();
     const common={stroke:color,strokeWidth:size,lineCap:'round',lineJoin:'round',fill:filled?color:undefined};
     if(['pen','eraser','dot','symmetry'].includes(tool)) {
