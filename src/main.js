@@ -44,7 +44,7 @@ function openStudio(id,record=null){
  let body='';
  if(meta.kind==='canvas')body=canvasStudioMarkup(id);
  if(meta.kind==='color')body=colorLabMarkup();
- if(meta.kind==='story')body=storyStudioMarkup();
+ if(meta.kind==='story')body=data?.legacyCanvas?canvasStudioMarkup('drawing'):storyStudioMarkup();
  if(meta.kind==='craft')body=craftStudioMarkup();
  shell(`
   <div class="studio-heading"><button class="back-button" data-back>← بازگشت</button><div><p class="eyebrow">کارگاه هنر / استودیو</p><h1>${meta.title}</h1><p>${meta.description}</p></div><div class="studio-save-wrap"><span id="studio-save-state" role="status">آمادهٔ خلق</span><button id="studio-save" class="primary-button">ذخیرهٔ اثر</button></div></div>
@@ -65,14 +65,14 @@ function openStudio(id,record=null){
 function setSavedStatus(message){dirty=false;const el=document.querySelector('#studio-save-state');if(el)el.textContent=message;}
 function normalizeRecord(record){
  const d=record.data||{};
- if(['drawing','geometry','completion'].includes(record.studio))return {...d,stage:d.stage||d.konva||null,title:record.title,id:record.id};
- if(record.studio==='illustration'&&d.konva)return {...d,stage:d.konva,title:record.title,legacyCanvas:true,id:record.id};
- if(record.studio==='color')return {base:d.base||'#315C58',mode:d.mode||({analogous:'similar'}[d.harmony]||'similar'),palette:d.palette||d.colors||[],name:record.title,id:record.id};
+ if(['drawing','geometry','completion'].includes(record.studio))return {...d,stage:d.stage||d.konva||null,title:record.title,id:record.id,createdAt:record.createdAt};
+ if(record.studio==='illustration'&&d.konva)return {...d,stage:d.konva,title:record.title,legacyCanvas:true,id:record.id,createdAt:record.createdAt};
+ if(record.studio==='color')return {base:d.base||'#315C58',mode:d.mode||({analogous:'similar'}[d.harmony]||'similar'),palette:d.palette||d.colors||[],name:record.title,id:record.id,createdAt:record.createdAt};
  if(record.studio==='craft'){
   const legacy=['collage','texture','paper-structure'];
-  return {guideId:d.guideId||legacy[d.guide]||'collage',notes:d.notes||d.note||'',photo:d.photo||null,id:record.id};
+  return {guideId:d.guideId||legacy[d.guide]||'collage',notes:d.notes||d.note||'',photo:d.photo||null,id:record.id,createdAt:record.createdAt};
  }
- return {...d,title:record.title,id:record.id};
+ return {...d,title:record.title,id:record.id,createdAt:record.createdAt};
 }
 function leaveStudio(){if(dirty&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره خارج می‌شوی؟'))return;goHome();}
 async function saveCurrent(){
