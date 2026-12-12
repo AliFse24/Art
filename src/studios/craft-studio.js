@@ -45,8 +45,8 @@ export function mountCraftStudio(root,initialData,callbacks={}){
  }
  async function save(){
   try{
-   const record=makeRecord({id:initialData?.id,title:guide().title,studio:'craft',data:{guideId,notes,photo}});
-   await artworkStore.save(record);callbacks.onSaved?.(record);showToast('فعالیت در همین مرورگر ذخیره شد.','success');
+   const record=makeRecord({id:recordId,title:guide().title,studio:'craft',data:{guideId,notes,photo},thumbnail:photo,createdAt});
+   await artworkStore.save(record);recordId=record.id;createdAt=record.createdAt;callbacks.onSaved?.(record);showToast('فعالیت در همین مرورگر ذخیره شد.','success');
   }catch(error){showToast(error.message,'error');}
  }
  function printGuide(){
