@@ -76,7 +76,11 @@ function normalizeRecord(record){
  return {...d,title:record.title,id:record.id,createdAt:record.createdAt};
 }
 function leaveStudio(){if(dirty&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره خارج می‌شوی؟'))return;goHome(true);}
-async function saveCopy(data,title,thumbnail){\n try{const record=makeRecord({title:(title||'اثر هنری')+' ـ نسخهٔ جداگانه',studio:currentStudio,data,thumbnail});await artworkStore.save(record);currentRecord=record;setSavedStatus('نسخهٔ جداگانه ذخیره شد');showToast('نسخهٔ تازه به‌صورت مستقل ذخیره شد.','success');}\n catch(error){showToast(error.message||'ذخیرهٔ نسخه انجام نشد.','error');}\n}\nasync function saveCurrent(){
+async function saveCopy(data,title,thumbnail){
+ try{const record=makeRecord({title:(title||'اثر هنری')+' ـ نسخهٔ جداگانه',studio:currentStudio,data,thumbnail});await artworkStore.save(record);currentRecord=record;setSavedStatus('نسخهٔ جداگانه ذخیره شد');showToast('نسخهٔ تازه به‌صورت مستقل ذخیره شد.','success');}
+ catch(error){showToast(error.message||'ذخیرهٔ نسخه انجام نشد.','error');}
+}
+async function saveCurrent(){
  if(!currentModule)return;
  try{
   const data=currentModule.getData();
