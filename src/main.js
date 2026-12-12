@@ -19,6 +19,7 @@ const craftGuides = [
 
 let currentStudio = null;
 let stage = null;
+let paperLayer = null;
 let layer = null;
 let selectedTool = 'pen';
 let selectedColor = '#315C58';
@@ -146,6 +147,7 @@ function disposeStage() {
   if (stage) stage.destroy();
   stage = null;
   layer = null;
+  paperLayer = null;
   history = [];
   redoStack = [];
 }
@@ -155,11 +157,14 @@ function initCanvasStudio(id) {
   const width = Math.max(320, host.clientWidth || 900);
   const height = Math.max(340, Math.min(620, Math.round(width * 0.62)));
   stage = new Konva.Stage({ container: host, width, height });
+  paperLayer = new Konva.Layer({ listening:false });
+  paperLayer.add(new Konva.Rect({x:0,y:0,width,height,fill:'#fffefa',listening:false,name:'paper'}));
   layer = new Konva.Layer();
+  stage.add(paperLayer);
   stage.add(layer);
-  layer.add(new Konva.Rect({x:0,y:0,width,height,fill:'#fffefa',listening:false,name:'paper'}));
   pushHistory();
   stage.on('mousedown touchstart', onPointerDown);
+  stage.on('mousemove touchmove', onMove);
   stage.on('mouseup touchend', onPointerUp);
   stage.on('click tap', event => {
     if (selectedTool === 'select' && event.target !== stage && event.target.name() !== 'paper') {
@@ -180,7 +185,7 @@ function initCanvasStudio(id) {
   document.getElementById('redo').addEventListener('click', redo);
   document.getElementById('clear-canvas').addEventListener('click', () => {
     if (confirm('تمام محتوای بوم پاک شود؟')) {
-      remember(); layer.destroyChildren(); layer.add(new Konva.Rect({x:0,y:0,width:stage.width(),height:stage.height(),fill:'#fffefa',listening:false,name:'paper'})); layer.draw(); markDirty();
+      remember(); layer.destroyChildren(); layer.draw(); markDirty();
     }
   });
   document.getElementById('export-png').addEventListener('click', exportPNG);
@@ -226,7 +231,6 @@ function onPointerDown(e) {
 function onPointerUp() {
   if (drawingNode) { drawingNode = null; markDirty(); }
 }
-stage?.on?.('mousemove touchmove', () => {});
 function onMove(e) {
   if (!drawingNode || !stage) return;
   const pos = stage.getPointerPosition();
@@ -292,9 +296,10 @@ function resizeStage() {
   const w=Math.max(320,host.clientWidth);
   const h=Math.max(340,Math.min(620,Math.round(w*.62)));
   stage.size({width:w,height:h});
-  const paper=layer.findOne('.paper');
+  const paper=paperLayer?.findOne('.paper');
   if(paper) paper.size({width:w,height:h});
-  layer.batchDraw();
+  paperLayer?.batchDraw();
+  layer?.batchDraw();
 }
 function exportPNG() {
   if (!stage) return;
