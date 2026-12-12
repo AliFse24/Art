@@ -63,7 +63,7 @@ export function mountColorLab(root, initialData, callbacks={}){
   };
   const renderSaved=async()=>{
     const items=(await artworkStore.all()).filter(x=>x.studio==='color').sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
-    root.querySelector('#saved-palettes-v2').innerHTML=items.length?items.map(item=>`<article class="saved-palette-card"><strong>${escapeHTML(item.title)}</strong><div class="saved-color-row">${(item.data.palette||[]).map(c=>`<span style="background:${c}"></span>`).join('')}</div><div class="saved-card-actions"><button data-palette-open="${item.id}">بازکردن</button><button data-palette-delete="${item.id}">حذف</button></div></article>`).join(''):'<p class="empty-note">هنوز پالتی ذخیره نشده است.</p>';
+    root.querySelector('#saved-palettes-v2').innerHTML=items.length?items.map(item=>`<article class="saved-palette-card"><strong>${escapeHTML(item.title)}</strong><div class="saved-color-row">${(item.data.palette||item.data.colors||[]).map(c=>`<span style="background:${c}"></span>`).join('')}</div><div class="saved-card-actions"><button data-palette-open="${item.id}">بازکردن</button><button data-palette-delete="${item.id}">حذف</button></div></article>`).join(''):'<p class="empty-note">هنوز پالتی ذخیره نشده است.</p>';
   };
   root.querySelectorAll('[data-wheel-color]').forEach(b=>b.addEventListener('click',()=>{base=b.dataset.wheelColor;render();setDirty();}));
   baseInput.addEventListener('input',e=>{base=e.target.value;render();setDirty();});
