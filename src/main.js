@@ -66,7 +66,7 @@ function setSavedStatus(message){dirty=false;const el=document.querySelector('#s
 function normalizeRecord(record){
  const d=record.data||{};
  if(['drawing','geometry','completion'].includes(record.studio))return {...d,stage:d.stage||d.konva||null,title:record.title,id:record.id,createdAt:record.createdAt};
- if(record.studio==='illustration'&&d.konva)return {...d,stage:d.konva,title:record.title,legacyCanvas:true,id:record.id,createdAt:record.createdAt};
+ if(record.studio==='illustration'&&(d.konva||d.legacyCanvas))return {...d,stage:d.stage||d.konva,title:record.title,legacyCanvas:true,id:record.id,createdAt:record.createdAt};
  if(record.studio==='color')return {base:d.base||'#315C58',mode:d.mode||({analogous:'similar'}[d.harmony]||'similar'),palette:d.palette||d.colors||[],name:record.title,id:record.id,createdAt:record.createdAt};
  if(record.studio==='craft'){
   const legacy=['collage','texture','paper-structure'];
