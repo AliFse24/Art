@@ -122,4 +122,4 @@
 
 
 /* Persistent intellectual-property attribution; does not block selection or accessibility. */
-.footer::after{content:"حقوق مالکیت فکری پروژهٔ کارگاه هنر © ۱۴۰۵ ـ علی فروزنده هفشجانی | ایده‌پرداز، طراح آموزشی و مالک اثر";display:block;margin-top:9px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;font-weight:700;color:var(--ink);}
+.footer::after{content:"حقوق مالکیت فکری پروژهٔ کارگاه هنر © ۱۴۰۵ ـ علی فروزنده هفشجانی | ایده‌پرداز، طراح آموزشی و تجربهٔ کاربری، هدایت‌کنندهٔ توسعه و مالک اثر";display:block;margin-top:9px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;font-weight:700;color:var(--ink);}
