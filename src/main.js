@@ -24,7 +24,7 @@ let currentStudentId=localStorage.getItem('art-workshop-current-student')||'';
 const activeStudent=()=>findStudent(teacherData,currentStudentId);
 const persistTeacherData=()=>{if(!saveTeacherData(teacherData))showToast('ذخیرهٔ اطلاعات معلم در این مرورگر انجام نشد.','error');};
 const MISSION_STATE_KEY='art-workshop-missions-v1';
-function loadMissionState(){try{const value=JSON.parse(localStorage.getItem(MISSION_STATE_KEY)||'{"version":1,"items":{}}');return value&&value.version===1&&value.items&&typeof value.items==='object'?value:{version:1,items:{}};}catch{return {version:1,items:{}};}}
+function loadMissionState(){try{const value=JSON.parse(localStorage.getItem(MISSION_STATE_KEY)||'{"version":1,"items":{}}');if(!value||value.version!==1||!value.items||typeof value.items!=='object')return {version:1,items:{}};for(const mission of MISSIONS){if(value.items[mission.id]&&!value.items['guest::'+mission.id])value.items['guest::'+mission.id]=value.items[mission.id];}return value;}catch{return {version:1,items:{}};}}
 let missionState=loadMissionState();
 function persistMissionState(){try{localStorage.setItem(MISSION_STATE_KEY,JSON.stringify(missionState));}catch{showToast('ذخیرهٔ پیشرفت در این مرورگر ممکن نشد.','error');}}
 function missionProgress(id){const key=(currentStudentId||'guest')+'::'+id;return missionState.items[key]||{stepIndex:0,hintsShown:[],reflection:'',startedAt:null,completedAt:null};}
@@ -238,7 +238,7 @@ async function importBackup(event){
   if(!records.length)throw new Error('اثر قابل بازیابی در فایل پیدا نشد.');
   if(!confirm(records.length+' اثر به پوشهٔ فعلی اضافه یا به‌روزرسانی شود؟'))return;
   await artworkStore.saveMany(records);
-  if(payload.teacherData&&payload.teacherData.version===1&&Array.isArray(payload.teacherData.classes)&&Array.isArray(payload.teacherData.assignments)&&Array.isArray(payload.teacherData.lessons)){teacherData=payload.teacherData;persistTeacherData();}
+  if(payload.teacherData&&payload.teacherData.version===1&&Array.isArray(payload.teacherData.classes)&&Array.isArray(payload.teacherData.assignments)&&Array.isArray(payload.teacherData.lessons)){teacherData=payload.teacherData;persistTeacherData();teacherData=loadTeacherData();if(currentStudentId&&!findStudent(teacherData,currentStudentId)){currentStudentId='';localStorage.removeItem('art-workshop-current-student');}}
   if(payload.missionState&&payload.missionState.version===1&&payload.missionState.items&&typeof payload.missionState.items==='object'){missionState=payload.missionState;persistMissionState();}
   showToast(records.length+' اثر بازیابی شد.','success');showPortfolio();
  }catch(error){showToast(error.message||'بازیابی انجام نشد.','error');}
