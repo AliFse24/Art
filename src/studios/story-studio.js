@@ -1,4 +1,4 @@
-import { downloadDataURL, safeFilename, escapeHTML, showToast } from '../shared.js';
+import { downloadDataURL, safeFilename, escapeHTML, showToast, stampCopyright } from '../shared.js';
 
 const COLORS=['#202B2A','#315C58','#B8793E','#D95B4B','#4778B8','#E2B94B','#8A5E9B','#FFFFFF'];
 const makeFrame=()=>({id:'frame-'+Math.random().toString(36).slice(2),caption:'',background:'#fffefa',strokes:[]});
@@ -81,10 +81,11 @@ export function mountStoryStudio(root,initialData,callbacks={}){
     const out=document.createElement('canvas');out.width=cols*cellW+(cols+1)*gap;out.height=rows*cellH+(rows+1)*gap;
     const ctx=out.getContext('2d');ctx.fillStyle='#f6f3ed';ctx.fillRect(0,0,out.width,out.height);
     frames.forEach((frame,i)=>{const x=gap+(i%cols)*(cellW+gap),y=gap+Math.floor(i/cols)*(cellH+gap);ctx.fillStyle='#fffefa';ctx.fillRect(x,y,cellW,cellH);const source=root.querySelector('[data-frame-canvas="'+i+'"]');ctx.drawImage(source,x,y,cellW,340);ctx.fillStyle='#202b2a';ctx.font='16px Tahoma';ctx.fillText('قاب '+(i+1),x+10,y+360);ctx.font='14px Tahoma';ctx.fillText((frame.caption||'').slice(0,75),x+75,y+360);});
+    stampCopyright(ctx,out.width,out.height);
     downloadDataURL(out.toDataURL('image/png'),safeFilename(title)+'.png');
   }
   function printStory(){
-    const html=`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>${escapeHTML(title)}</title><style>body{font-family:Tahoma,sans-serif;color:#202b2a;margin:24px}h1{text-align:center}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.frame{border:1px solid #ccc;padding:10px;break-inside:avoid}.frame img{width:100%;display:block}.caption{min-height:28px}@media print{body{margin:10mm}}</style><h1>${escapeHTML(title)}</h1><div class="grid">${frames.map((f,i)=>`<div class="frame"><img src="${root.querySelector('[data-frame-canvas="'+i+'"]').toDataURL()}"><p class="caption">${escapeHTML(f.caption||'')}</p></div>`).join('')}</div><script>window.onload=()=>window.print()<\/script></html>`;
+    const html=`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>${escapeHTML(title)}</title><style>body{font-family:Tahoma,sans-serif;color:#202b2a;margin:24px}h1{text-align:center}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.frame{border:1px solid #ccc;padding:10px;break-inside:avoid}.frame img{width:100%;display:block} .caption{min-height:28px}.rights{margin-top:24px;padding-top:10px;border-top:1px solid #bbb;text-align:center;font-size:11px;font-weight:bold}@media print{body{margin:10mm}}</style><h1>${escapeHTML(title)}</h1><div class="grid">${frames.map((f,i)=>`<div class="frame"><img src="${root.querySelector('[data-frame-canvas="'+i+'"]').toDataURL()}"><p class="caption">${escapeHTML(f.caption||'')}</p></div>`).join('')}</div><script>window.onload=()=>window.print()<\/script></html>`;
     const w=window.open('','_blank');if(!w){showToast('پنجرهٔ چاپ مسدود شد؛ اجازهٔ بازشدن پنجره را فعال کن.','error');return;}w.document.write(html);w.document.close();
   }
   render();
