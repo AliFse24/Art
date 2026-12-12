@@ -479,6 +479,9 @@ async function openSavedArtwork(id) {
   if (title) title.value = item.title;
   const status = document.getElementById('save-state');
   if (status) status.textContent = 'اثر ذخیره‌شده باز شد';
+  const paperColor=document.getElementById('paper-color');
+  const paperShape=paperLayer?.findOne('.paper');
+  if(paperColor && paperShape) paperColor.value=paperShape.fill();
   resizeStage();
 }
 
