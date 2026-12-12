@@ -27,8 +27,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Build one-file HTML
-        run: npm run build
+      - name: Build one-file student HTML
+        run: VITE_STUDENT_RELEASE=true npm run build
       - name: Include HTML in branch ZIP
         run: |
           mkdir -p release
