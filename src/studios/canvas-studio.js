@@ -166,7 +166,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     const common={stroke:color,strokeWidth:size,opacity,lineCap:'round',lineJoin:'round',fill:filled?color:undefined};
     if(tool==='dot') { drawing=new Konva.Circle({x,y,radius:Math.max(2,size/2),fill:color,opacity}); }
     else if(['pen','eraser','symmetry'].includes(tool)) {
-      drawing=new Konva.Line({points:[x,y],...common,stroke:tool==='dot'?'#202B2A':color,strokeWidth:tool==='dot'?Math.max(3,size):size,globalCompositeOperation:tool==='eraser'?'destination-out':'source-over',tension:.25});
+      drawing=new Konva.Line({points:[x,y],...common,stroke:color,strokeWidth:size,globalCompositeOperation:tool==='eraser'?'destination-out':'source-over',tension:.25});
       active().add(drawing);
       if(tool==='symmetry') {
         mirror=new Konva.Line({points:[W-x,y],...common});
@@ -184,7 +184,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
   function onPointerMove() {
     if(!drawing || !stage) return;
     const p=stage.getPointerPosition(); if(!p)return;
-    const x=p.x/scale,y=p.y/scale,ox=drawing.getAttr('originX'),oy=drawing.getAttr('originY');
+    const x=p.x,y=p.y,ox=drawing.getAttr('originX'),oy=drawing.getAttr('originY');
     if(drawing.className==='Line') {
       const points=drawing.points();
       if(['pen','eraser','dot','symmetry'].includes(tool)) {
