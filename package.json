@@ -1,0 +1,17 @@
+{
+  "name": "art-grade-six",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "konva": "^10.0.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
