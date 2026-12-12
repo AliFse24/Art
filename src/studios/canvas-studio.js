@@ -23,7 +23,7 @@ export function canvasStudioMarkup(studio) {
         <section class="tool-section"><h3>ابزار ترسیم</h3><div class="tool-grid">${tools.map(([id,label])=>`<button class="tool-choice ${id==='pen'?'is-active':''}" data-tool="${id}" aria-pressed="${id==='pen'}">${label}</button>`).join('')}</div></section>
         <section class="tool-section"><h3>تنظیم قلم</h3>
           <label class="field-label" for="tool-color">رنگ</label><input id="tool-color" type="color" value="#315C58" class="color-field"/>
-          <div class="field-row"><label class="field-label" for="tool-size">ضخامت</label><output id="tool-size-value">6</output></div><input id="tool-size" type="range" min="1" max="40" value="6"/>
+          <div class="field-row"><label class="field-label" for="tool-size">ضخامت</label><output id="tool-size-value">6</output></div><input id="tool-size" type="range" min="1" max="40" value="6"/><div class="field-row"><label class="field-label" for="tool-opacity">شفافیت قلم</label><output id="tool-opacity-value">100٪</output></div><input id="tool-opacity" type="range" min="10" max="100" value="100"/><div class="recent-colors" id="recent-colors" aria-label="رنگ‌های اخیر"></div>
           <label class="check-line"><input id="tool-fill" type="checkbox"/> شکل توپر</label>
         </section>
         <section class="tool-section"><h3>لایه‌ها</h3><div class="layer-toolbar"><button id="layer-add" class="small-button">افزودن لایه</button><button id="layer-clear" class="small-button is-danger">پاک‌کردن لایه</button></div><div id="layers-list" class="layers-list"></div></section>
@@ -46,7 +46,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
   const host = root.querySelector('#konva-host');
   const W = 1000, H = 620;
   let stage, paperLayer, guideLayer, artLayers = [], activeLayer = 0;
-  let tool = 'pen', color = '#315C58', size = 6, filled = false, drawing = null, mirror = null;
+  let tool = 'pen', color = '#315C58', size = 6, opacity = 1, filled = false, drawing = null, mirror = null, recentColors=['#315C58','#B8793E','#D95B4B','#4778B8'];
   let undoStack = [], redoStack = [], selectedNode = null, scale = 1, title = studio==='completion'?'ایدهٔ تازه':'اثر بدون عنوان';
   const notifyDirty = () => { callbacks.onDirty?.(); setStatus('تغییرات ذخیره نشده'); };
   const setStatus = value => { const el=root.querySelector('#canvas-status'); if(el) el.textContent=value; };
@@ -163,8 +163,9 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     if(!p) return;
     const x=p.x,y=p.y;
     remember();
-    const common={stroke:color,strokeWidth:size,lineCap:'round',lineJoin:'round',fill:filled?color:undefined};
-    if(['pen','eraser','dot','symmetry'].includes(tool)) {
+    const common={stroke:color,strokeWidth:size,opacity,lineCap:'round',lineJoin:'round',fill:filled?color:undefined};
+    if(tool==='dot') { drawing=new Konva.Circle({x,y,radius:Math.max(2,size/2),fill:color,opacity}); }
+    else if(['pen','eraser','symmetry'].includes(tool)) {
       drawing=new Konva.Line({points:[x,y],...common,stroke:tool==='dot'?'#202B2A':color,strokeWidth:tool==='dot'?Math.max(3,size):size,globalCompositeOperation:tool==='eraser'?'destination-out':'source-over',tension:.25});
       active().add(drawing);
       if(tool==='symmetry') {
@@ -220,6 +221,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
       <button data-layer-delete="${index}" aria-label="حذف لایه">×</button>
     </div>`).join('');
   }
+  function renderRecentColors(){const target=root.querySelector('#recent-colors');if(target)target.innerHTML=recentColors.map(c=>'<button type="button" data-recent-color="'+c+'" title="'+c+'" style="background:'+c+'"></button>').join('');}
   function addLayer() {
     remember();
     const next=new Konva.Layer({name:'art-layer-'+(artLayers.length+1)});
@@ -230,7 +232,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     const button=event.target.closest('button');if(!button)return;
     const index=Number(Object.values(button.dataset)[0]);const item=artLayers[index];if(!item)return;
     remember();
-    if(button.dataset.layerSelect!==undefined) activeLayer=index;
+    if(button.dataset.layerSelect!==undefined){activeLayer=index;selectedNode=null;stage.find('.selection-transformer').forEach(t=>t.destroy());}
     if(button.dataset.layerVisible!==undefined)item.visible(!item.visible());
     if(button.dataset.layerLock!==undefined){const locked=!item.getAttr('locked');item.setAttr('locked',locked);item.listening(!locked);}
     if(button.dataset.layerRename!==undefined){const name=prompt('نام لایه',item.name());if(name?.trim())item.name(name.trim());}
@@ -288,8 +290,10 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
   }
   function bindControls() {
     root.querySelectorAll('[data-tool]').forEach(button=>button.addEventListener('click',()=>setTool(button.dataset.tool)));
-    root.querySelector('#tool-color').addEventListener('input',e=>color=e.target.value);
+    root.querySelector('#tool-color').addEventListener('input',e=>{color=e.target.value;recentColors=[color,...recentColors.filter(c=>c!==color)].slice(0,7);renderRecentColors();});
     root.querySelector('#tool-size').addEventListener('input',e=>{size=Number(e.target.value);root.querySelector('#tool-size-value').textContent=size;});
+    root.querySelector('#tool-opacity').addEventListener('input',e=>{opacity=Number(e.target.value)/100;root.querySelector('#tool-opacity-value').textContent=e.target.value+'٪';});
+    root.querySelector('#recent-colors').addEventListener('click',e=>{const b=e.target.closest('[data-recent-color]');if(!b)return;color=b.dataset.recentColor;root.querySelector('#tool-color').value=color;});
     root.querySelector('#tool-fill').addEventListener('change',e=>filled=e.target.checked);
     root.querySelector('#layer-add').addEventListener('click',addLayer);
     root.querySelector('#layers-list').addEventListener('click',layerAction);
@@ -334,7 +338,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     downloadDataURL(uri,safeFilename(title)+'.png');
   }
   function getData() {
-    return {stage:stage.toJSON(),title,studio,canvas:{width:W,height:H},version:2};
+    return {stage:JSON.parse(snapshot()),title,studio,canvas:{width:W,height:H},version:2};
   }
   function loadData(data) {
     if(data?.stage)makeStage(data.stage);
@@ -342,8 +346,9 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     undoStack=[];redoStack=[];remember();setStatus('پروژهٔ ذخیره‌شده باز شد');
   }
   makeStage(initialData?.stage || null);
+  const savedPaper=paperLayer?.findOne('.paper');if(savedPaper)root.querySelector('#paper-color').value=savedPaper.fill()||'#fffefa';root.querySelector('#paper-transparent').checked=!paperLayer.visible();
   if(initialData?.title){title=initialData.title;root.querySelector('#art-title').value=title;}
-  addGrid();bindControls();resizeView();remember();
+  addGrid();bindControls();renderRecentColors();resizeView();remember();
   const keyHandler=event=>{
     if(event.target.matches('input,textarea,select'))return;
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();}
@@ -357,6 +362,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     getTitle:()=>title,
     setTitle:value=>{title=value;root.querySelector('#art-title').value=value;},
     exportPNG,
+    getThumbnail:()=>stage.toDataURL({pixelRatio:.25,mimeType:'image/png'}),
     destroy:()=>{document.removeEventListener('keydown',keyHandler);resizeObserver.disconnect();stage?.destroy();}
   };
 }
