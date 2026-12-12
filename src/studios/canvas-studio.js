@@ -93,11 +93,41 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     if(!artLayers.length){const fresh=new Konva.Layer({name:'art-layer-1'});stage.add(fresh);artLayers=[fresh];}
     activeLayer=Math.max(0,artLayers.length-1);
   }
+  let pointerHandlers = null;
   function attachEvents() {
     stage.off('pointerdown pointermove pointerup pointercancel');
-    stage.on('pointerdown', onPointerDown);
-    stage.on('pointermove', onPointerMove);
-    stage.on('pointerup pointercancel', onPointerUp);
+    if(pointerHandlers) {
+      host.removeEventListener('pointerdown', pointerHandlers.down);
+      host.removeEventListener('pointermove', pointerHandlers.move);
+      host.removeEventListener('pointerup', pointerHandlers.up);
+      host.removeEventListener('pointercancel', pointerHandlers.cancel);
+    }
+    const updatePointer = event => {
+      if(event.cancelable) event.preventDefault();
+      stage.setPointersPositions(event);
+    };
+    pointerHandlers = {
+      down: event => {
+        updatePointer(event);
+        try { host.setPointerCapture(event.pointerId); } catch {}
+        onPointerDown({evt:event});
+      },
+      move: event => { updatePointer(event); onPointerMove(); },
+      up: event => {
+        updatePointer(event);
+        onPointerUp();
+        try { if(host.hasPointerCapture(event.pointerId)) host.releasePointerCapture(event.pointerId); } catch {}
+      },
+      cancel: event => {
+        updatePointer(event);
+        onPointerUp();
+        try { if(host.hasPointerCapture(event.pointerId)) host.releasePointerCapture(event.pointerId); } catch {}
+      }
+    };
+    host.addEventListener('pointerdown', pointerHandlers.down, {passive:false});
+    host.addEventListener('pointermove', pointerHandlers.move, {passive:false});
+    host.addEventListener('pointerup', pointerHandlers.up, {passive:false});
+    host.addEventListener('pointercancel', pointerHandlers.cancel, {passive:false});
     stage.on('click tap', event=>{
       if(tool==='select' && event.target!==stage && !['paper','grid'].includes(event.target.name())) {
         selectedNode=event.target;
