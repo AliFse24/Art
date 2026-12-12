@@ -74,6 +74,7 @@ export function mountColorLab(root, initialData, callbacks={}){
   function renderMix(){const c=mixRGB(root.querySelector('#mix-a').value,root.querySelector('#mix-b').value);root.querySelector('#mix-result-swatch').style.background=c;root.querySelector('#mix-result-hex').textContent=c;}
   root.querySelector('#palette-new-color').addEventListener('input',()=>{});
   root.querySelector('#palette-name').addEventListener('input',e=>{paletteName=e.target.value;setDirty();});
+  root.querySelector('#harmony-preview').addEventListener('click',e=>{const b=e.target.closest('[data-copy-color]');if(!b)return;if(!palette.includes(b.dataset.copyColor)){palette.push(b.dataset.copyColor);render();setDirty();}});
   root.querySelector('#editable-palette').addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     const i=Number(Object.values(b.dataset)[0]);
@@ -83,7 +84,6 @@ export function mountColorLab(root, initialData, callbacks={}){
     render();setDirty();
   });
   root.querySelector('#palette-from-harmony').addEventListener('click',()=>{palette=[...new Set([...palette,...harmonyColors(base,mode)])];render();setDirty();});
-  root.querySelector('#palette-add-row').addEventListener?.('click',()=>{});
   root.querySelector('#palette-new-color').addEventListener('change',e=>{if(!palette.includes(e.target.value))palette.push(e.target.value);render();setDirty();});
   root.querySelector('#palette-save').addEventListener('click',async()=>{
     try{const record=makeRecord({title:paletteName,studio:'color',data:{base,mode,palette:[...palette]}});await artworkStore.save(record);await renderSaved();callbacks.onSaved?.();showToast('پالت ذخیره شد.','success');}
