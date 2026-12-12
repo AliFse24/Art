@@ -127,7 +127,8 @@ async function importBackup(event){
   const payload=JSON.parse(await file.text());
   if(payload.format!=='art-workshop-backup'||!Array.isArray(payload.items))throw new Error('ساختار فایل پشتیبان معتبر نیست.');
   const allowed=new Set(STUDIOS.map(s=>s.id));
-  const now=new Date().toISOString();\n  const records=payload.items.filter(item=>item&&typeof item.id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(item.id)&&allowed.has(item.studio)&&item.data&&typeof item.data==='object').map(item=>({...item,title:typeof item.title==='string'?item.title.slice(0,100):'اثر بازیابی‌شده',createdAt:item.createdAt||now,updatedAt:item.updatedAt||now,documentVersion:2}));
+  const now=new Date().toISOString();
+  const records=payload.items.filter(item=>item&&typeof item.id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(item.id)&&allowed.has(item.studio)&&item.data&&typeof item.data==='object').map(item=>({...item,title:typeof item.title==='string'?item.title.slice(0,100):'اثر بازیابی‌شده',createdAt:item.createdAt||now,updatedAt:item.updatedAt||now,documentVersion:2}));
   if(!records.length)throw new Error('اثر قابل بازیابی در فایل پیدا نشد.');
   if(!confirm(records.length+' اثر به پوشهٔ فعلی اضافه یا به‌روزرسانی شود؟'))return;
   await artworkStore.saveMany(records);showToast(records.length+' اثر بازیابی شد.','success');showPortfolio();
