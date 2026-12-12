@@ -159,6 +159,7 @@ function disposeStage() {
 }
 
 function initCanvasStudio(id) {
+  selectedTool = 'pen';
   const host = document.getElementById('canvas-host');
   const width = Math.max(320, host.clientWidth || 900);
   const height = Math.max(340, Math.min(620, Math.round(width * 0.62)));
@@ -206,12 +207,11 @@ function initCanvasStudio(id) {
     document.getElementById('add-story-frame').addEventListener('click', makeStoryFrames);
     document.getElementById('frame-count').addEventListener('change', e => storyFrames = Number(e.target.value));
   }
-  window.addEventListener('resize', resizeStage, { passive:true });
 }
 
 let drawingNode = null;
 function onPointerDown(e) {
-  if (!stage || selectedTool === 'select') return;
+  if (!stage || selectedTool === 'select' || layer?.getAttr('locked')) return;
   const pos = stage.getPointerPosition();
   if (!pos) return;
   remember();
@@ -509,8 +509,10 @@ function handleLayerAction(event) {
     activeLayerIndex=idx; layer=artLayers[idx]; history=[]; redoStack=[]; pushHistory(); renderLayerList(); return;
   }
   if(b.dataset.layerVisible!==undefined) { const n=artLayers[idx]; n.visible(!n.visible()); n.draw(); renderLayerList(); markDirty(); return; }
-  if(b.dataset.layerLock!==undefined) { const n=artLayers[idx], locked=!n.getAttr('locked'); n.setAttr('locked',locked); n.listening(!locked); renderLayerList(); return; }
+  if(b.dataset.layerLock!==undefined) { const n=artLayers[idx], locked=!n.getAttr('locked'); n.setAttr('locked',locked); n.listening(!locked); renderLayerList(); markDirty(); return; }
   if(b.dataset.layerRename!==undefined) { const n=artLayers[idx], name=prompt('نام تازهٔ لایه',n.name()); if(name?.trim()){n.name(name.trim());renderLayerList();markDirty();} return; }
   if(b.dataset.layerDelete!==undefined) { if(artLayers.length===1){alert('حداقل یک لایه باید باقی بماند.');return;} if(confirm('این لایه حذف شود؟')){artLayers[idx].destroy();artLayers.splice(idx,1);activeLayerIndex=Math.min(activeLayerIndex,artLayers.length-1);layer=artLayers[activeLayerIndex];history=[];redoStack=[];pushHistory();renderLayerList();markDirty();} return; }
   if(b.dataset.layerUp!==undefined && idx<artLayers.length-1) { const n=artLayers[idx]; n.moveToTop(); artLayers.splice(idx,1); artLayers.push(n); activeLayerIndex=artLayers.length-1; layer=n; renderLayerList();markDirty(); }
 }
+
+window.addEventListener('resize', resizeStage, { passive:true });
