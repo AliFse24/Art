@@ -16,3 +16,5 @@
 @media print{.topbar,.footer,.studio-tools,.studio-heading,.story-toolbar,.story-actions,.craft-catalog,.craft-actions,.photo-row{display:none!important}.page-wrap{padding:0}.story-frames{grid-template-columns:repeat(2,1fr)}}
 
 .recent-colors{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.recent-colors button{width:24px;height:24px;border:1px solid #0002;border-radius:6px;padding:0}.action-group #canvas-save-copy{background:#f0e9dd;color:#665a4d}.canvas-actions .action-button{min-height:36px}
+
+.frame-background{display:flex;align-items:center;gap:6px;font-size:9px;color:var(--muted);margin:5px 0}.frame-background input{width:34px;height:26px;border:1px solid var(--border);border-radius:5px;padding:2px}.story-frame header{gap:8px}.story-frame header .frame-controls{display:flex;align-items:center;gap:4px}
