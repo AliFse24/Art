@@ -21,6 +21,9 @@ let currentStudio = null;
 let stage = null;
 let paperLayer = null;
 let layer = null;
+let artLayers = [];
+let activeLayerIndex = 0;
+let mirrorNode = null;
 let selectedTool = 'pen';
 let selectedColor = '#315C58';
 let brushSize = 6;
@@ -109,7 +112,7 @@ function canvasMarkup(id) {
         <label class="control-label">رنگ</label><input id="brush-color" class="color-input" type="color" value="${selectedColor}" />
         <label class="control-label" for="brush-size">اندازهٔ قلم <output id="size-value">${brushSize}</output></label>
         <input id="brush-size" type="range" min="1" max="36" value="${brushSize}" />
-        <div class="panel-actions"><button id="undo">واگردانی</button><button id="redo">ازنو</button><button id="clear-canvas" class="danger-soft">پاک‌کردن بوم</button></div>
+        <div class="panel-actions"><button id="undo">واگردانی</button><button id="redo">ازنو</button><button id="clear-canvas" class="danger-soft">پاک‌کردن لایه</button></div><div class="layers-panel"><div class="layers-head"><strong>لایه‌ها</strong><button id="add-layer" class="soft-button">+ لایه</button></div><div id="layer-list"></div></div>
         ${id==='illustration' ? `<label class="control-label" for="frame-count">تعداد قاب‌ها</label><select id="frame-count"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select><button id="add-story-frame" class="soft-button">ساخت چیدمان قاب‌ها</button>` : ''}
         ${id==='completion' ? `<div class="prompt-box"><strong>شروع خلاقانه</strong><p>یک شکل ساده انتخاب کن و آن را به چیزی تبدیل کن که دیگران انتظارش را ندارند.</p><button id="add-starter" class="soft-button">افزودن فرم آغازین</button></div>` : ''}
         ${id==='geometry' ? `<div class="prompt-box"><strong>آزمایش تقارن</strong><p>یک فرم بساز و ببین با تکرار یا آینه‌سازی چه ترکیب تازه‌ای شکل می‌گیرد.</p><button id="make-pattern" class="soft-button">ساخت نقش شعاعی</button></div>` : ''}
@@ -148,6 +151,9 @@ function disposeStage() {
   stage = null;
   layer = null;
   paperLayer = null;
+  artLayers = [];
+  activeLayerIndex = 0;
+  mirrorNode = null;
   history = [];
   redoStack = [];
 }
@@ -159,9 +165,11 @@ function initCanvasStudio(id) {
   stage = new Konva.Stage({ container: host, width, height });
   paperLayer = new Konva.Layer({ listening:false });
   paperLayer.add(new Konva.Rect({x:0,y:0,width,height,fill:'#fffefa',listening:false,name:'paper'}));
-  layer = new Konva.Layer();
+  layer = new Konva.Layer({name:'لایه ۱'});
+  artLayers = [layer]; activeLayerIndex = 0;
   stage.add(paperLayer);
   stage.add(layer);
+  renderLayerList();
   pushHistory();
   stage.on('mousedown touchstart', onPointerDown);
   stage.on('mousemove touchmove', onMove);
@@ -181,6 +189,8 @@ function initCanvasStudio(id) {
     brushSize = Number(e.target.value);
     document.getElementById('size-value').textContent = brushSize;
   });
+  document.getElementById('add-layer').addEventListener('click', addArtLayer);
+  document.getElementById('layer-list').addEventListener('click', handleLayerAction);
   document.getElementById('undo').addEventListener('click', undo);
   document.getElementById('redo').addEventListener('click', redo);
   document.getElementById('clear-canvas').addEventListener('click', () => {
@@ -201,12 +211,12 @@ function initCanvasStudio(id) {
 
 let drawingNode = null;
 function onPointerDown(e) {
-  if (!stage || ['select','symmetry'].includes(selectedTool)) return;
+  if (!stage || selectedTool === 'select') return;
   const pos = stage.getPointerPosition();
   if (!pos) return;
   remember();
   const common = { stroke:selectedColor, strokeWidth:brushSize, lineCap:'round', lineJoin:'round', draggable:false };
-  if (selectedTool==='pen' || selectedTool==='eraser' || selectedTool==='dot') {
+  if (selectedTool==='pen' || selectedTool==='eraser' || selectedTool==='dot' || selectedTool==='symmetry') {
     drawingNode = new Konva.Line({
       points:[pos.x,pos.y], ...common,
       stroke:selectedTool==='dot'?'#202B2A':selectedColor,
@@ -225,11 +235,11 @@ function onPointerDown(e) {
   }
   if (drawingNode) {
     drawingNode.setAttr('startX',pos.x); drawingNode.setAttr('startY',pos.y);
-    layer.add(drawingNode); layer.draw();
+    layer.add(drawingNode);\n    if (selectedTool==='symmetry') { mirrorNode = new Konva.Line({points:[stage.width()-pos.x,pos.y],stroke:selectedColor,strokeWidth:brushSize,lineCap:'round',lineJoin:'round',tension:.35}); layer.add(mirrorNode); }\n    layer.draw();
   }
 }
 function onPointerUp() {
-  if (drawingNode) { drawingNode = null; markDirty(); }
+  if (drawingNode) { drawingNode = null; mirrorNode = null; markDirty(); }
 }
 function onMove(e) {
   if (!drawingNode || !stage) return;
@@ -238,7 +248,7 @@ function onMove(e) {
   const sx=drawingNode.getAttr('startX'), sy=drawingNode.getAttr('startY');
   if (drawingNode.className==='Line') {
     const points=drawingNode.points();
-    if (selectedTool==='pen'||selectedTool==='eraser'||selectedTool==='dot') drawingNode.points([...points,pos.x,pos.y]);
+    if (selectedTool==='pen'||selectedTool==='eraser'||selectedTool==='dot'||selectedTool==='symmetry') { drawingNode.points([...points,pos.x,pos.y]); if(mirrorNode) mirrorNode.points([...mirrorNode.points(),stage.width()-pos.x,pos.y]); }
     else drawingNode.points([sx,sy,pos.x,pos.y]);
   } else if (drawingNode.className==='Rect') {
     drawingNode.setAttrs({x:Math.min(sx,pos.x),y:Math.min(sy,pos.y),width:Math.abs(pos.x-sx),height:Math.abs(pos.y-sy)});
@@ -470,4 +480,37 @@ async function openSavedArtwork(id) {
   const status = document.getElementById('save-state');
   if (status) status.textContent = 'اثر ذخیره‌شده باز شد';
   resizeStage();
+}
+
+function addArtLayer() {
+  const next = new Konva.Layer({name:'لایه ' + (artLayers.length + 1)});
+  stage.add(next);
+  artLayers.push(next);
+  activeLayerIndex = artLayers.length - 1;
+  layer = next;
+  history=[]; redoStack=[]; pushHistory(); renderLayerList(); markDirty();
+}
+function renderLayerList() {
+  const target=document.getElementById('layer-list');
+  if(!target) return;
+  target.innerHTML=artLayers.map((item,index)=>`<div class="layer-row ${index===activeLayerIndex?'active':''}">
+    <button class="layer-select" data-layer-select="${index}">${item.name() || 'لایه '+(index+1)}</button>
+    <button title="نمایش/پنهان" aria-label="نمایش یا پنهان کردن لایه" data-layer-visible="${index}">${item.visible()?'◉':'○'}</button>
+    <button title="قفل/بازکردن" aria-label="قفل یا بازکردن لایه" data-layer-lock="${index}">${item.getAttr('locked')?'قفل':'باز'}</button>
+    <button title="انتقال به بالا" aria-label="انتقال لایه به بالا" data-layer-up="${index}">↑</button>
+    <button title="تغییر نام" aria-label="تغییر نام لایه" data-layer-rename="${index}">…</button>
+    <button title="حذف لایه" aria-label="حذف لایه" data-layer-delete="${index}">×</button>
+  </div>`).join('');
+}
+function handleLayerAction(event) {
+  const b=event.target.closest('button'); if(!b) return;
+  const idx=Number(Object.keys(b.dataset).map(k=>b.dataset[k])[0]);
+  if(b.dataset.layerSelect!==undefined) {
+    activeLayerIndex=idx; layer=artLayers[idx]; history=[]; redoStack=[]; pushHistory(); renderLayerList(); return;
+  }
+  if(b.dataset.layerVisible!==undefined) { const n=artLayers[idx]; n.visible(!n.visible()); n.draw(); renderLayerList(); markDirty(); return; }
+  if(b.dataset.layerLock!==undefined) { const n=artLayers[idx], locked=!n.getAttr('locked'); n.setAttr('locked',locked); n.listening(!locked); renderLayerList(); return; }
+  if(b.dataset.layerRename!==undefined) { const n=artLayers[idx], name=prompt('نام تازهٔ لایه',n.name()); if(name?.trim()){n.name(name.trim());renderLayerList();markDirty();} return; }
+  if(b.dataset.layerDelete!==undefined) { if(artLayers.length===1){alert('حداقل یک لایه باید باقی بماند.');return;} if(confirm('این لایه حذف شود؟')){artLayers[idx].destroy();artLayers.splice(idx,1);activeLayerIndex=Math.min(activeLayerIndex,artLayers.length-1);layer=artLayers[activeLayerIndex];history=[];redoStack=[];pushHistory();renderLayerList();markDirty();} return; }
+  if(b.dataset.layerUp!==undefined && idx<artLayers.length-1) { const n=artLayers[idx]; n.moveToTop(); artLayers.splice(idx,1); artLayers.push(n); activeLayerIndex=artLayers.length-1; layer=n; renderLayerList();markDirty(); }
 }
