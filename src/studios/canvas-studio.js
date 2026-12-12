@@ -176,7 +176,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     } else if(tool==='line') drawing=new Konva.Line({points:[x,y,x,y],...common});
     else if(tool==='rect') drawing=new Konva.Rect({x,y,width:0,height:0,...common});
     else if(tool==='ellipse') drawing=new Konva.Ellipse({x,y,radiusX:0,radiusY:0,...common});
-    else if(tool==='triangle') drawing=new Konva.RegularPolygon({x,y,sides:3,radius:1,rotation:-90,...common});
+    else if(tool==='triangle') drawing=new Konva.Line({points:[x,y,x,y,x,y],...common,closed:true,fill:filled?color:undefined,lineJoin:'round'});
     else if(tool==='curve' || tool==='wave' || tool==='spiral') {
       drawing=new Konva.Line({points:[x,y,x,y],...common,tension:tool==='wave'?.65:.45});
     }
@@ -188,6 +188,10 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     const x=p.x,y=p.y,ox=drawing.getAttr('originX'),oy=drawing.getAttr('originY');
     if(drawing.className==='Line') {
       const points=drawing.points();
+      if(tool==='triangle') {
+        const left=Math.min(ox,x),right=Math.max(ox,x),top=Math.min(oy,y),bottom=Math.max(oy,y);
+        drawing.points([(left+right)/2,top,left,bottom,right,bottom]);
+      } else
       if(['pen','eraser','dot','symmetry'].includes(tool)) {
         drawing.points([...points,x,y]);
         if(mirror) mirror.points([...mirror.points(),W-x,y]);
@@ -204,12 +208,16 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
       }
     } else if(drawing.className==='Rect') drawing.setAttrs({x:Math.min(ox,x),y:Math.min(oy,y),width:Math.abs(x-ox),height:Math.abs(y-oy)});
     else if(drawing.className==='Ellipse') drawing.setAttrs({x:(ox+x)/2,y:(oy+y)/2,radiusX:Math.abs(x-ox)/2,radiusY:Math.abs(y-oy)/2});
-    else if(drawing.className==='RegularPolygon') drawing.radius(Math.max(4,Math.hypot(x-ox,y-oy)));
     active().batchDraw();
   }
   function onPointerUp() {
     if(!drawing)return;
-    drawing=null;mirror=null;notifyDirty();
+    if(tool==='triangle'){
+      const pts=drawing.points();
+      const width=Math.abs(pts[2]-pts[4]),height=Math.abs(pts[1]-pts[3]);
+      if(width<4||height<4)drawing.destroy();
+    }
+    drawing=null;mirror=null;active().batchDraw();notifyDirty();
   }
   function renderLayers() {
     const list=root.querySelector('#layers-list'); if(!list)return;
