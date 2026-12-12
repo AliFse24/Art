@@ -109,7 +109,7 @@ function canvasMarkup(id) {
       <aside class="tool-panel">
         <div class="panel-title">ابزارها</div>
         <div class="tool-list">${toolbar.map(([tool,label]) => `<button class="tool-button ${tool==='pen'?'active':''}" data-tool="${tool}">${label}</button>`).join('')}</div>
-        <label class="control-label">رنگ</label><input id="brush-color" class="color-input" type="color" value="${selectedColor}" />
+        <label class="control-label">رنگ قلم</label><input id="brush-color" class="color-input" type="color" value="${selectedColor}" /><label class="control-label">رنگ پس‌زمینه</label><input id="paper-color" class="color-input" type="color" value="#fffefa" /><button id="toggle-paper" class="soft-button">نمایش / شفافیت پس‌زمینه</button>
         <label class="control-label" for="brush-size">اندازهٔ قلم <output id="size-value">${brushSize}</output></label>
         <input id="brush-size" type="range" min="1" max="36" value="${brushSize}" />
         <div class="panel-actions"><button id="undo">واگردانی</button><button id="redo">ازنو</button><button id="clear-canvas" class="danger-soft">پاک‌کردن لایه</button></div><div class="layers-panel"><div class="layers-head"><strong>لایه‌ها</strong><button id="add-layer" class="soft-button">+ لایه</button></div><div id="layer-list"></div></div>
@@ -118,7 +118,7 @@ function canvasMarkup(id) {
         ${id==='geometry' ? `<div class="prompt-box"><strong>آزمایش تقارن</strong><p>یک فرم بساز و ببین با تکرار یا آینه‌سازی چه ترکیب تازه‌ای شکل می‌گیرد.</p><button id="make-pattern" class="soft-button">ساخت نقش شعاعی</button></div>` : ''}
       </aside>
       <section class="canvas-column">
-        <div class="canvas-toolbar"><input id="art-title" value="${currentTitle}" aria-label="عنوان اثر" /><span id="save-state" role="status">تغییرات ذخیره نشده</span><button id="export-png" class="soft-button">دریافت PNG</button></div>
+        <div class="canvas-toolbar"><input id="art-title" value="${currentTitle}" aria-label="عنوان اثر" /><span id="save-state" role="status">تغییرات ذخیره نشده</span><button id="export-png" class="soft-button">دریافت PNG</button><button id="export-json" class="soft-button">پشتیبان پروژه</button><label class="soft-button import-label">بازیابی پروژه<input id="import-json" type="file" accept="application/json,.json" hidden /></label></div>
         <div class="canvas-frame"><div id="canvas-host" aria-label="بوم خلق اثر؛ ابزارهای اصلی از نوار کناری در دسترس‌اند"></div></div>
         <p class="canvas-hint">برای شروع روی بوم بکش یا یکی از شکل‌ها را انتخاب کن. اثر را می‌توانی ذخیره یا به‌صورت تصویر دریافت کنی.</p>
       </section>
@@ -185,7 +185,7 @@ function initCanvasStudio(id) {
     app.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b===btn));
     stage.container().style.cursor = selectedTool === 'select' ? 'default' : 'crosshair';
   }));
-  document.getElementById('brush-color').addEventListener('input', e => selectedColor = e.target.value);
+  document.getElementById('brush-color').addEventListener('input', e => selectedColor = e.target.value);\n  document.getElementById('paper-color').addEventListener('input', e => { const paper=paperLayer.findOne('.paper'); paper.fill(e.target.value); paperLayer.batchDraw(); markDirty(); });\n  document.getElementById('toggle-paper').addEventListener('click', () => { paperLayer.visible(!paperLayer.visible()); markDirty(); });
   document.getElementById('brush-size').addEventListener('input', e => {
     brushSize = Number(e.target.value);
     document.getElementById('size-value').textContent = brushSize;
@@ -199,7 +199,7 @@ function initCanvasStudio(id) {
       remember(); layer.destroyChildren(); layer.draw(); markDirty();
     }
   });
-  document.getElementById('export-png').addEventListener('click', exportPNG);
+  document.getElementById('export-png').addEventListener('click', exportPNG);\n  document.getElementById('export-json').addEventListener('click', exportProjectJSON);\n  document.getElementById('import-json').addEventListener('change', importProjectJSON);
   document.getElementById('art-title').addEventListener('input', e => { currentTitle = e.target.value; markDirty(); });
   if (id==='geometry') document.getElementById('make-pattern').addEventListener('click', makeRadialPattern);
   if (id==='completion') document.getElementById('add-starter').addEventListener('click', addStarter);
@@ -311,7 +311,7 @@ function resizeStage() {
   paperLayer?.batchDraw();
   layer?.batchDraw();
 }
-function exportPNG() {
+function exportProjectJSON() {\n  if(!stage) return;\n  const payload={documentVersion:1,studio:currentStudio,title:currentTitle,createdAt:new Date().toISOString(),data:{konva:stage.toJSON()}};\n  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});\n  const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=safeFilename(currentTitle)+'.artwork.json'; a.click(); URL.revokeObjectURL(url);\n}\nasync function importProjectJSON(event) {\n  const file=event.target.files?.[0]; if(!file) return;\n  try { const payload=JSON.parse(await file.text());\n    if(payload.documentVersion!==1 || !payload.data?.konva || !['drawing','geometry','illustration','completion'].includes(payload.studio)) throw new Error('ساختار پروژه پشتیبانی نمی‌شود.');\n    const now=new Date().toISOString(); const record={id:crypto.randomUUID(),title:payload.title||'پروژهٔ بازیابی‌شده',studio:payload.studio,createdAt:now,updatedAt:now,documentVersion:1,data:payload.data};\n    await artworkStore.save(record); await openSavedArtwork(record.id);\n  } catch(error) { alert('بازیابی پروژه انجام نشد: '+error.message); }\n  event.target.value='';\n}\nfunction exportPNG() {
   if (!stage) return;
   const uri=stage.toDataURL({pixelRatio:2,mimeType:'image/png'});
   downloadData(uri, safeFilename(currentTitle)+'.png');
