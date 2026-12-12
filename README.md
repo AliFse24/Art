@@ -1,2 +1,36 @@
-# Art
-This is a project for Art base on HTML
+# کارگاه هنر
+
+محیط تعاملی فارسی برای تجربه و خلق آثار هنری؛ پروژهٔ وب ایستا و قابل میزبانی روی GitHub Pages.
+
+## اجرای محلی
+
+```bash
+npm install
+npm run dev
+```
+
+برای ساخت نسخهٔ انتشار:
+
+```bash
+npm run build
+npm run preview
+```
+
+## استودیوهای موجود
+
+- طراحی و نقاشی
+- آزمایشگاه رنگ
+- خط و شکل
+- تصویرسازی و روایت تصویری
+- تکمیل تصویر و طراحی خلاق
+- هنرهای دستی و ساخت
+
+آثار در IndexedDB مرورگر ذخیره می‌شوند و به‌صورت خودکار بین دستگاه‌ها همگام نمی‌شوند. از گزینهٔ «پشتیبان پروژه» برای دریافت فایل JSON و از «دریافت PNG» برای تصویر خروجی استفاده کنید.
+
+## مستندات
+
+- [نقشهٔ راه و تحلیل فایل مرجع](docs/ROADMAP-AND-REFERENCE-ANALYSIS.md)
+- [پژوهش آموزشی و معماری فنی](docs/RESEARCH-AND-TECHNICAL-ARCHITECTURE.md)
+- [فاز دوم: تجربهٔ کاربری و هویت بصری](docs/PHASE-02-UX-AND-VISUAL-IDENTITY.md)
+- [فاز سوم: طراحی استودیوهای هنری](docs/PHASE-03-ART-STUDIOS.md)
+- [گزارش پیاده‌سازی فاز سوم](docs/PHASE-03-IMPLEMENTATION-REPORT.md)
