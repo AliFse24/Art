@@ -5,6 +5,7 @@ import { canvasStudioMarkup, mountCanvasStudio } from './studios/canvas-studio.j
 import { colorLabMarkup, mountColorLab } from './studios/color-lab.js';
 import { storyStudioMarkup, mountStoryStudio } from './studios/story-studio.js';
 import { craftStudioMarkup, mountCraftStudio } from './studios/craft-studio.js';
+import { MISSIONS } from './data/missions.js';
 
 const STUDIOS=[
  {id:'drawing',icon:'✎',title:'استودیوی طراحی و نقاشی',description:'با قلم، رنگ، شکل و لایه‌ها ایده‌ات را به تصویر تبدیل کن.',kind:'canvas'},
@@ -15,19 +16,72 @@ const STUDIOS=[
  {id:'craft',icon:'✂',title:'کارگاه هنرهای دستی و ساخت',description:'با مواد ساده و در دسترس، یک اثر واقعی بساز.',kind:'craft'}
 ];
 const app=document.querySelector('#app');
-let currentStudio=null,currentModule=null,currentRecord=null,dirty=false,portfolioFilter='all',portfolioQuery='';
+let currentStudio=null,currentModule=null,currentRecord=null,dirty=false,portfolioFilter='all',portfolioQuery='',activeMissionId=null;
+const MISSION_STATE_KEY='art-workshop-missions-v1';
+function loadMissionState(){try{return JSON.parse(localStorage.getItem(MISSION_STATE_KEY)||'{"version":1,"items":{}}');}catch{return {version:1,items:{}};}}
+let missionState=loadMissionState();
+function persistMissionState(){try{localStorage.setItem(MISSION_STATE_KEY,JSON.stringify(missionState));}catch{showToast('ذخیرهٔ پیشرفت در این مرورگر ممکن نشد.','error');}}
+function missionProgress(id){return missionState.items[id]||{stepIndex:0,hintsShown:[],reflection:'',startedAt:null,completedAt:null};}
+function earnedBadges(){const count=MISSIONS.filter(m=>missionProgress(m.id).completedAt).length;return [{at:1,title:'جرئت آغاز',detail:'نخستین مأموریت را به پایان رساندی.'},{at:3,title:'جست‌وجوگر خلاق',detail:'سه تجربهٔ هنری را کامل کردی.'},{at:6,title:'آفرینندهٔ پیگیر',detail:'همهٔ شش مأموریت را تجربه کردی.'}].filter(b=>count>=b.at);}
 
 function shell(content){
  app.innerHTML=`
-  <header class="topbar"><a href="#" class="brand" data-home><span class="brand-mark">ک</span><span><strong>کارگاه هنر</strong><small>یادگیری، تجربه، آفرینش</small></span></a><nav class="topnav"><button data-home>خانه</button><button data-portfolio>پوشهٔ آثار</button><button data-backup>پشتیبان‌گیری</button></nav></header>
+  <header class="topbar"><a href="#" class="brand" data-home><span class="brand-mark">ک</span><span><strong>کارگاه هنر</strong><small>یادگیری، تجربه، آفرینش</small></span></a><nav class="topnav"><button data-home>خانه</button><button data-missions>مأموریت‌ها</button><button data-portfolio>پوشهٔ آثار</button><button data-backup>پشتیبان‌گیری</button></nav></header>
   <main class="page-wrap">${content}</main><footer class="footer">کارگاه هنر <span>محیط تجربه و آفرینش هنری</span><span class="footer-note">داده‌ها به‌صورت محلی در همین مرورگر نگهداری می‌شوند.</span></footer>`;
  app.querySelectorAll('[data-home]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();goHome();}));
  app.querySelectorAll('[data-portfolio]').forEach(b=>b.addEventListener('click',showPortfolio));
+ app.querySelectorAll('[data-missions]').forEach(b=>b.addEventListener('click',showMissions));
  app.querySelectorAll('[data-backup]').forEach(b=>b.addEventListener('click',backupAll));
 }
+
+function showMissions(){
+ if(dirty&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره به مأموریت‌ها بروی؟'))return;
+ disposeModule();currentStudio=null;currentRecord=null;dirty=false;activeMissionId=null;
+ const done=MISSIONS.filter(m=>missionProgress(m.id).completedAt).length;
+ const badges=earnedBadges();
+ shell(`
+  <section class="mission-hub">
+   <div class="mission-hub-intro"><div><p class="eyebrow">یادگیری با تجربه</p><h1>مأموریت‌های هنری</h1><p>هر مأموریت یک دعوت برای مشاهده، تجربه و ساختن است. لازم نیست همه شبیه هم کار کنند؛ مسیر و انتخاب‌های خودت را پیدا کن.</p></div><div class="mission-total"><strong>${done} / ${MISSIONS.length}</strong><span>مأموریت تکمیل‌شده</span></div></div>
+   <div class="mission-badges"><strong>نشان‌های تجربه</strong>${badges.length?badges.map(b=>`<span class="earned-badge" title="${b.detail}">✦ ${b.title}</span>`).join(''):'<span class="muted-note">با تکمیل مأموریت‌ها نشان‌های تازه می‌گیری؛ این نشان‌ها برای مقایسه یا رتبه‌بندی نیستند.</span>'}</div>
+   <div class="mission-grid">${MISSIONS.map(m=>{const p=missionProgress(m.id),complete=!!p.completedAt,started=!!p.startedAt,progress=Math.min(100,Math.round((p.stepIndex/m.steps.length)*100));return `<article class="mission-card ${complete?'is-complete':''}"><div class="mission-card-top"><span class="mission-symbol">${m.icon}</span><span class="mission-status">${complete?'تکمیل‌شده':started?'در حال انجام':'آمادهٔ شروع'}</span></div><p class="eyebrow">${m.domain} · ${m.duration}</p><h2>${m.title}</h2><p>${m.summary}</p><div class="mission-progress"><span style="width:${complete?100:progress}%"></span></div><div class="mission-card-foot"><small>${complete?'اثر این مأموریت ثبت شده':p.stepIndex+' از '+m.steps.length+' گام'}</small><button class="small-button" data-open-mission="${m.id}">${complete?'بازبینی':'ادامه'} ←</button></div></article>`;}).join('')}</div>
+   <p class="mission-privacy">پیشرفت مأموریت‌ها فقط در همین مرورگر ذخیره می‌شود. نام یا اطلاعات شخصی دریافت نمی‌شود.</p>
+  </section>`);
+ app.querySelectorAll('[data-open-mission]').forEach(b=>b.addEventListener('click',()=>openMission(b.dataset.openMission)));
+}
+function openMission(id){
+ const mission=MISSIONS.find(m=>m.id===id);if(!mission)return;
+ const p=missionProgress(id);if(!p.startedAt){p.startedAt=new Date().toISOString();missionState.items[id]=p;persistMissionState();}
+ const done=!!p.completedAt;
+ shell(`
+  <section class="mission-detail">
+   <button class="back-button" data-mission-back>← بازگشت به مأموریت‌ها</button>
+   <div class="mission-detail-hero"><div><p class="eyebrow">${mission.domain} · ${mission.duration}</p><h1>${mission.title}</h1><p>${mission.summary}</p></div><span class="mission-symbol large">${mission.icon}</span></div>
+   <div class="mission-goal"><strong>هدف یادگیری</strong><p>${mission.goal}</p><div class="mission-meta"><span>مواد و ابزار: ${mission.materials}</span><span>استودیو: ${mission.studioLabel}</span></div></div>
+   <div class="mission-steps"><div class="panel-heading"><h2>مسیر تجربه</h2><span>${Math.min(p.stepIndex,mission.steps.length)} از ${mission.steps.length} گام</span></div>
+    ${mission.steps.map((step,i)=>{const passed=i<p.stepIndex,active=i===p.stepIndex&&!done,shown=p.hintsShown.includes(i);return `<article class="mission-step ${passed?'is-passed':''} ${active?'is-active':''}"><div class="step-number">${passed?'✓':i+1}</div><div class="step-content"><h3>${step.title}</h3><p>${step.instruction}</p>${shown?`<div class="step-hint"><strong>سرنخ:</strong> ${step.hint}</div>`:''}<div class="step-actions">${!shown&&!passed?`<button class="text-button" data-hint-step="${i}">یک سرنخ بده</button>`:''}${active?`<button class="small-button action-primary" data-step-done="${i}">این گام را انجام دادم</button>`:''}</div></div></article>`;}).join('')}
+   </div>
+   <div class="mission-work-panel"><div><h2>حالا دست به کار شو</h2><p>وقتی آماده‌ای، وارد استودیوی مربوط شو و اثر خودت را بساز. می‌توانی آزادانه مسیر را تغییر بدهی.</p></div><button class="primary-button" data-start-studio>رفتن به ${mission.studioLabel} ←</button></div>
+   <div class="mission-reflection"><h2>فکر کن و توضیح بده</h2><p>${mission.reflectionPrompt}</p><textarea id="mission-reflection" rows="3" placeholder="چند جمله دربارهٔ انتخاب‌ها و تجربه‌ات بنویس...">${escapeHTML(p.reflection||'')}</textarea><div class="reflection-actions"><span class="muted-note">پاسخ تو فقط روی همین دستگاه ذخیره می‌شود.</span><button class="small-button" data-save-reflection>ذخیرهٔ تأمل</button></div></div>
+   <div class="mission-finish"><div><strong>${done?'این مأموریت تکمیل شده است':'پایان مأموریت'}</strong><p>${done?'می‌توانی اثر و توضیحت را دوباره ببینی یا مأموریت دیگری را انتخاب کنی.':'پس از ذخیرهٔ اثر در استودیو، می‌توانی مأموریت را تکمیل کنی.'}</p></div><button class="primary-button" data-complete-mission ${done?'disabled':''}>${done?'تکمیل‌شده ✓':'ثبت تکمیل مأموریت'}</button></div>
+  </section>`);
+ app.querySelector('[data-mission-back]').addEventListener('click',showMissions);
+ app.querySelector('[data-start-studio]').addEventListener('click',()=>openStudio(mission.studio,null,mission.id));
+ app.querySelectorAll('[data-hint-step]').forEach(b=>b.addEventListener('click',()=>{const index=Number(b.dataset.hintStep);const next=missionProgress(id);if(!next.hintsShown.includes(index))next.hintsShown.push(index);missionState.items[id]=next;persistMissionState();openMission(id);}));
+ app.querySelectorAll('[data-step-done]').forEach(b=>b.addEventListener('click',()=>{const index=Number(b.dataset.stepDone),next=missionProgress(id);next.stepIndex=Math.max(next.stepIndex,index+1);missionState.items[id]=next;persistMissionState();openMission(id);}));
+ app.querySelector('[data-save-reflection]').addEventListener('click',()=>{const next=missionProgress(id);next.reflection=app.querySelector('#mission-reflection').value.slice(0,1200);missionState.items[id]=next;persistMissionState();showToast('تأمل تو ذخیره شد.','success');});
+ app.querySelector('[data-complete-mission]').addEventListener('click',()=>completeMission(id));
+}
+async function completeMission(id){
+ const mission=MISSIONS.find(m=>m.id===id);if(!mission)return;
+ const records=await artworkStore.all();const linked=records.some(r=>r.missionId===id);
+ if(!linked){showToast('ابتدا اثر خودت را در استودیوی این مأموریت ذخیره کن.','error');return;}
+ const p=missionProgress(id);p.completedAt=p.completedAt||new Date().toISOString();p.reflection=app.querySelector('#mission-reflection')?.value.slice(0,1200)||p.reflection||'';p.stepIndex=mission.steps.length;missionState.items[id]=p;persistMissionState();
+ showToast('مأموریت تکمیل شد؛ یک تجربهٔ تازه ثبت کردی.','success');showMissions();
+}
+
 function goHome(skipConfirm=false){
  if(dirty&&!skipConfirm&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره به خانه بازمی‌گردی؟'))return;
- disposeModule();currentStudio=null;currentRecord=null;dirty=false;
+ disposeModule();currentStudio=null;currentRecord=null;dirty=false;activeMissionId=null;
  shell(`
   <section class="hero"><div><p class="eyebrow">فضای تجربه و آفرینش</p><h1>ایده‌ات را به اثر تبدیل کن.</h1><p>یک استودیو انتخاب کن، ابزارها را امتحان کن و نتیجه را در پوشهٔ آثار همین دستگاه نگه دار.</p><div class="hero-actions"><button class="primary-button" data-portfolio>مشاهدهٔ آثار من</button><span>۶ فضای خلق و تجربه</span></div></div><div class="hero-art" aria-hidden="true"><span></span><i></i><b></b><em></em></div></section>
   <section class="section-head"><div><p class="eyebrow">شش فضای خلق</p><h2>از کجا شروع می‌کنی؟</h2></div><p>می‌توانی آزادانه تجربه کنی؛ در فعالیت‌های خلاق، یک پاسخ تصویری درست و یگانه وجود ندارد.</p></section>
@@ -38,8 +92,8 @@ function goHome(skipConfirm=false){
 }
 function disposeModule(){currentModule?.destroy?.();currentModule=null;}
 function setDirty(){dirty=true;const el=document.querySelector('#studio-save-state');if(el)el.textContent='تغییرات ذخیره نشده';}
-function openStudio(id,record=null){
- disposeModule();currentStudio=id;currentRecord=record;dirty=false;
+function openStudio(id,record=null,missionId=null){
+ disposeModule();currentStudio=id;currentRecord=record;dirty=false;activeMissionId=missionId||record?.missionId||null;
  const meta=STUDIOS.find(s=>s.id===id);if(!meta){goHome();return;}
  const data=record?normalizeRecord(record):null;
  let body='';
@@ -77,7 +131,7 @@ function normalizeRecord(record){
 }
 function leaveStudio(){if(dirty&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره خارج می‌شوی؟'))return;goHome(true);}
 async function saveCopy(data,title,thumbnail){
- try{if(currentStudio==='illustration'&&data.stage)data.legacyCanvas=true;const record=makeRecord({title:(title||'اثر هنری')+' ـ نسخهٔ جداگانه',studio:currentStudio,data,thumbnail});await artworkStore.save(record);currentRecord=record;setSavedStatus('نسخهٔ جداگانه ذخیره شد');showToast('نسخهٔ تازه به‌صورت مستقل ذخیره شد.','success');}
+ try{if(currentStudio==='illustration'&&data.stage)data.legacyCanvas=true;const record=makeRecord({title:(title||'اثر هنری')+' ـ نسخهٔ جداگانه',studio:currentStudio,data,thumbnail});record.missionId=activeMissionId||currentRecord?.missionId||null;await artworkStore.save(record);currentRecord=record;setSavedStatus('نسخهٔ جداگانه ذخیره شد');showToast('نسخهٔ تازه به‌صورت مستقل ذخیره شد.','success');}
  catch(error){showToast(error.message||'ذخیرهٔ نسخه انجام نشد.','error');}
 }
 async function saveCurrent(){
@@ -87,12 +141,12 @@ async function saveCurrent(){
   if(currentStudio==='illustration'&&data.stage)data.legacyCanvas=true;
   const title=(currentModule.getTitle?.()||document.querySelector('#art-title')?.value||document.querySelector('#story-title')?.value||currentRecord?.title||STUDIOS.find(s=>s.id===currentStudio).title).trim();
   const record=makeRecord({id:currentRecord?.id,title,studio:currentStudio,data,createdAt:currentRecord?.createdAt,thumbnail:currentModule.getThumbnail?.()||currentRecord?.thumbnail||null});
-  await artworkStore.save(record);currentRecord=record;currentModule.setRecord?.(record);setSavedStatus('ذخیره شد');showToast('اثر در همین مرورگر ذخیره شد.','success');
+  record.missionId=activeMissionId||currentRecord?.missionId||null;await artworkStore.save(record);currentRecord=record;currentModule.setRecord?.(record);setSavedStatus('ذخیره شد');showToast('اثر در همین مرورگر ذخیره شد.','success');
  }catch(error){showToast(error.message||'ذخیره‌سازی انجام نشد.','error');}
 }
 async function showPortfolio(){
  if(dirty&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره به پوشهٔ آثار بروی؟'))return;
- disposeModule();currentStudio=null;currentRecord=null;dirty=false;
+ disposeModule();currentStudio=null;currentRecord=null;dirty=false;activeMissionId=null;
  const items=(await artworkStore.all()).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
  shell(`
   <section class="portfolio-heading"><p class="eyebrow">فضای شخصی همین مرورگر</p><h1>پوشهٔ آثار</h1><p>پروژه‌ها، پالت‌ها، روایت‌ها و فعالیت‌های ساخته‌شده روی این دستگاه.</p><div class="portfolio-controls"><input id="portfolio-search" placeholder="جست‌وجوی عنوان اثر..." value="${escapeHTML(portfolioQuery)}"/><select id="portfolio-filter"><option value="all">همهٔ آثار</option>${STUDIOS.map(s=>`<option value="${s.id}" ${portfolioFilter===s.id?'selected':''}>${s.title}</option>`).join('')}</select><label class="small-button import-backup-label">بازیابی پشتیبان<input id="portfolio-import" type="file" accept="application/json,.json" hidden/></label></div></section>
