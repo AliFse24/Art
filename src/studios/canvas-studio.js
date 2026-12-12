@@ -309,7 +309,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     root.querySelector('#history-undo').addEventListener('click',undo);
     root.querySelector('#history-redo').addEventListener('click',redo);
     root.querySelector('#canvas-export').addEventListener('click',exportPNG);
-    root.querySelector('#canvas-save-copy').addEventListener('click',()=>callbacks.onSaveCopy?.(getData(),title,stage.toDataURL({pixelRatio:.25,mimeType:'image/png'})));
+    root.querySelector('#canvas-save-copy').addEventListener('click',()=>callbacks.onSaveCopy?.(getData(),title,getThumbnail()));
     root.querySelector('#canvas-new').addEventListener('click',()=>{if(confirm('اثر تازه‌ای آغاز شود؟ تغییرات ذخیره‌نشده از بین می‌روند.')){makeStage();undoStack=[];redoStack=[];remember();notifyDirty();}});
     root.querySelector('#art-title').addEventListener('input',e=>{title=e.target.value;callbacks.onTitle?.(title);notifyDirty();});
     root.querySelectorAll('[data-starter]').forEach(button=>button.addEventListener('click',()=>addStarter(button.dataset.starter)));
@@ -337,9 +337,14 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     makeStage(JSON.parse(next));selectedNode=null;setStatus('تغییر دوباره اعمال شد');updateHistoryButtons();callbacks.onDirty?.();
   }
   function exportPNG() {
-    const uri=stage.toDataURL({pixelRatio:2,mimeType:'image/png'});
+    const uri=withoutTransformer(()=>stage.toDataURL({pixelRatio:2,mimeType:'image/png'}));
     downloadDataURL(uri,safeFilename(title)+'.png');
   }
+  function withoutTransformer(callback){
+    const transformers=stage.find('.selection-transformer');transformers.forEach(node=>node.visible(false));stage.batchDraw();
+    const result=callback();transformers.forEach(node=>node.visible(true));stage.batchDraw();return result;
+  }
+  function getThumbnail(){return withoutTransformer(()=>stage.toDataURL({pixelRatio:.25,mimeType:'image/png'}));}
   function getData() {
     return {stage:JSON.parse(snapshot()),title,studio,canvas:{width:W,height:H},version:2};
   }
@@ -365,7 +370,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     getTitle:()=>title,
     setTitle:value=>{title=value;root.querySelector('#art-title').value=value;},
     exportPNG,
-    getThumbnail:()=>stage.toDataURL({pixelRatio:.25,mimeType:'image/png'}),
+    getThumbnail,
     destroy:()=>{document.removeEventListener('keydown',keyHandler);resizeObserver.disconnect();stage?.destroy();}
   };
 }
