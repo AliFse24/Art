@@ -56,3 +56,38 @@ export function formatDate(value) {
   try { return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(new Date(value)); }
   catch { return ''; }
 }
+
+
+export function stampCopyright(ctx, width, height) {
+  const bandHeight = Math.max(28, Math.round(height * 0.045));
+  ctx.save();
+  ctx.fillStyle = 'rgba(32, 43, 42, 0.82)';
+  ctx.fillRect(0, height - bandHeight, width, bandHeight);
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fffefa';
+  ctx.font = `700 ${Math.max(11, Math.round(bandHeight * 0.36))}px Tahoma, sans-serif`;
+  ctx.fillText('حقوق مالکیت فکری پروژهٔ کارگاه هنر © ۱۴۰۵ ـ علی فروزنده هفشجانی', width - 14, height - bandHeight / 2, width - 28);
+  ctx.restore();
+}
+
+export async function downloadWatermarkedDataURL(dataUrl, filename) {
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = dataUrl;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    stampCopyright(ctx, canvas.width, canvas.height);
+    downloadDataURL(canvas.toDataURL('image/png'), filename);
+  } catch {
+    downloadDataURL(dataUrl, filename);
+  }
+}
