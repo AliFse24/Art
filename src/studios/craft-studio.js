@@ -55,5 +55,5 @@ export function mountCraftStudio(root,initialData,callbacks={}){
  }
  root.querySelectorAll('[data-guide-id]').forEach(b=>b.addEventListener('click',()=>{guideId=b.dataset.guideId;notes='';photo=null;render();setDirty();}));
  render();
- return {getData:()=>({guideId,notes,photo}),getTitle:()=>guide().title,destroy(){}};
+ return {getData:()=>({guideId,notes,photo}),getTitle:()=>guide().title,getThumbnail:()=>photo,destroy(){}};
 }
