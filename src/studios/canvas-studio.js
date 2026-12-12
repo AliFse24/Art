@@ -73,10 +73,24 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
   }
   function setStatusSafe() { updateHistoryButtons(); }
   function findLayers() {
-    const layers=stage.getLayers();
+    let layers=stage.getLayers();
     paperLayer=layers.find(l=>l.name()==='paper-layer');
     guideLayer=layers.find(l=>l.name()==='guide-layer');
-    artLayers=layers.filter(l=>l.name().startsWith('art-layer'));
+    if(!paperLayer){
+      paperLayer=new Konva.Layer({name:'paper-layer',listening:false});
+      const oldPaper=layers.flatMap(item=>item.find('.paper').toArray())[0];
+      if(oldPaper){oldPaper.moveTo(paperLayer);oldPaper.listening(false);}
+      else paperLayer.add(new Konva.Rect({x:0,y:0,width:W,height:H,fill:'#fffefa',name:'paper',listening:false}));
+      stage.add(paperLayer);paperLayer.moveToBottom();
+    }
+    if(!guideLayer){
+      guideLayer=new Konva.Layer({name:'guide-layer',listening:false});
+      stage.add(guideLayer);guideLayer.moveToBottom();guideLayer.moveUp();
+    }
+    layers=stage.getLayers();
+    artLayers=layers.filter(l=>l!==paperLayer&&l!==guideLayer);
+    artLayers.forEach((item,index)=>{if(!item.name().startsWith('art-layer'))item.name('art-layer-'+(index+1));});
+    if(!artLayers.length){const fresh=new Konva.Layer({name:'art-layer-1'});stage.add(fresh);artLayers=[fresh];}
     activeLayer=Math.max(0,artLayers.length-1);
   }
   function attachEvents() {
@@ -94,12 +108,16 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
   function attachTransformer(node) {
     if(!node || !node.getStage()) return;
     stage.find('.selection-transformer').forEach(t=>t.destroy());
+    const owner=node.getLayer()||active();
     const tr=new Konva.Transformer({nodes:[node],name:'selection-transformer',rotateEnabled:true,keepRatio:false,enabledAnchors:['top-left','top-right','bottom-left','bottom-right','middle-left','middle-right','top-center','bottom-center'],anchorSize:12,borderStroke:'#B8793E',anchorStroke:'#315C58',anchorFill:'#FFFEFA'});
-    active().add(tr);
+    owner.add(tr);
     node.draggable(true);
-    node.off('dragend transformend');
-    node.on('dragend transformend',()=>{remember();notifyDirty();});
-    active().batchDraw();
+    node.off('dragstart dragend');
+    node.on('dragstart',remember);
+    node.on('dragend',notifyDirty);
+    tr.on('transformstart',remember);
+    tr.on('transformend',notifyDirty);
+    owner.batchDraw();
   }
   function makeStage(json=null) {
     if(stage) stage.destroy();
@@ -117,10 +135,9 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
       stage.add(paperLayer,guideLayer,first);
       artLayers=[first]; activeLayer=0;
     }
-    stage.scale({x:scale,y:scale});
+    stage.scale({x:1,y:1});
     stage.size({width:W,height:H});
-    host.style.height=(H*scale)+'px';
-    host.style.width=(W*scale)+'px';
+    applyScale();
     attachEvents();
     renderLayers();
     updateHistoryButtons();
@@ -128,10 +145,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
   function resizeView() {
     const available=Math.max(280,root.querySelector('.canvas-outer').clientWidth-24);
     scale=Math.min(1,available/W);
-    stage.scale({x:scale,y:scale});
-    host.style.width=(W*scale)+'px';
-    host.style.height=(H*scale)+'px';
-    stage.batchDraw();
+    applyScale();
   }
   function setTool(next) {
     tool=next;
@@ -161,13 +175,8 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     else if(tool==='rect') drawing=new Konva.Rect({x,y,width:0,height:0,...common});
     else if(tool==='ellipse') drawing=new Konva.Ellipse({x,y,radiusX:0,radiusY:0,...common});
     else if(tool==='triangle') drawing=new Konva.RegularPolygon({x,y,sides:3,radius:1,rotation:-90,...common});
-    else if(tool==='curve' || tool==='wave') {
-      const points=tool==='wave'?[x,y,x+20,y-12,x+40,y+12,x+60,y]:[x,y,x+25,y-18,x+50,y+18,x+75,y];
-      drawing=new Konva.Line({points,...common,tension:tool==='wave'?.65:.45});
-    } else if(tool==='spiral') {
-      const points=[];
-      for(let i=0;i<150;i++){const a=i*.14,r=1+i*.55;points.push(x+Math.cos(a)*r,y+Math.sin(a)*r);}
-      drawing=new Konva.Line({points,...common,tension:.1});
+    else if(tool==='curve' || tool==='wave' || tool==='spiral') {
+      drawing=new Konva.Line({points:[x,y,x,y],...common,tension:tool==='wave'?.65:.45});
     }
     if(drawing) { drawing.setAttr('originX',x); drawing.setAttr('originY',y); if(!drawing.getParent()) active().add(drawing); active().batchDraw(); }
   }
@@ -181,6 +190,16 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
         drawing.points([...points,x,y]);
         if(mirror) mirror.points([...mirror.points(),W-x,y]);
       } else if(tool==='line') drawing.points([ox,oy,x,y]);
+      else if(tool==='curve') drawing.points([ox,oy,(ox+x)/2,(oy+y)/2-55,x,y]);
+      else if(tool==='wave'){
+        const points=[];const distance=x-ox;const steps=Math.max(8,Math.min(60,Math.abs(Math.round(distance/10))));
+        for(let i=0;i<=steps;i++){const t=i/steps;points.push(ox+distance*t,oy+Math.sin(t*Math.PI*4)*18+(y-oy)*t);}
+        drawing.points(points);
+      } else if(tool==='spiral'){
+        const points=[];const radius=Math.max(12,Math.hypot(x-ox,y-oy));
+        for(let i=0;i<150;i++){const t=i/149,a=t*Math.PI*5,r=radius*t;points.push(ox+Math.cos(a)*r,oy+Math.sin(a)*r);}
+        drawing.points(points);
+      }
     } else if(drawing.className==='Rect') drawing.setAttrs({x:Math.min(ox,x),y:Math.min(oy,y),width:Math.abs(x-ox),height:Math.abs(y-oy)});
     else if(drawing.className==='Ellipse') drawing.setAttrs({x:(ox+x)/2,y:(oy+y)/2,radiusX:Math.abs(x-ox)/2,radiusY:Math.abs(y-oy)/2});
     else if(drawing.className==='RegularPolygon') drawing.radius(Math.max(4,Math.hypot(x-ox,y-oy)));
@@ -265,7 +284,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
   }
   function removeSelected() {
     if(!selectedNode || selectedNode.name()==='paper')return;
-    remember();selectedNode.destroy();selectedNode=null;active().batchDraw();notifyDirty();
+    remember();stage.find('.selection-transformer').forEach(t=>t.destroy());selectedNode.destroy();selectedNode=null;stage.batchDraw();notifyDirty();
   }
   function bindControls() {
     root.querySelectorAll('[data-tool]').forEach(button=>button.addEventListener('click',()=>setTool(button.dataset.tool)));
@@ -293,7 +312,9 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     root.querySelectorAll('button').forEach(button=>button.setAttribute('type','button'));
   }
   function applyScale() {
-    stage.scale({x:scale,y:scale});
+    stage.scale({x:1,y:1});
+    const content=host.querySelector('.konvajs-content');
+    if(content){content.style.transformOrigin='top left';content.style.transform='scale('+scale+')';}
     host.style.width=(W*scale)+'px';host.style.height=(H*scale)+'px';stage.batchDraw();
   }
   function undo() {
@@ -309,9 +330,7 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     makeStage(JSON.parse(next));selectedNode=null;setStatus('تغییر دوباره اعمال شد');updateHistoryButtons();callbacks.onDirty?.();
   }
   function exportPNG() {
-    const oldScale=stage.scaleX();stage.scale({x:1,y:1});
     const uri=stage.toDataURL({pixelRatio:2,mimeType:'image/png'});
-    stage.scale({x:oldScale,y:oldScale});
     downloadDataURL(uri,safeFilename(title)+'.png');
   }
   function getData() {
