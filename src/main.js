@@ -25,7 +25,8 @@ function shell(content){
  app.querySelectorAll('[data-portfolio]').forEach(b=>b.addEventListener('click',showPortfolio));
  app.querySelectorAll('[data-backup]').forEach(b=>b.addEventListener('click',backupAll));
 }
-function goHome(){
+function goHome(skipConfirm=false){
+ if(dirty&&!skipConfirm&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره به خانه بازمی‌گردی؟'))return;
  disposeModule();currentStudio=null;currentRecord=null;dirty=false;
  shell(`
   <section class="hero"><div><p class="eyebrow">فضای تجربه و آفرینش</p><h1>ایده‌ات را به اثر تبدیل کن.</h1><p>یک استودیو انتخاب کن، ابزارها را امتحان کن و نتیجه را در پوشهٔ آثار همین دستگاه نگه دار.</p><div class="hero-actions"><button class="primary-button" data-portfolio>مشاهدهٔ آثار من</button><span>۶ فضای خلق و تجربه</span></div></div><div class="hero-art" aria-hidden="true"><span></span><i></i><b></b><em></em></div></section>
@@ -74,7 +75,7 @@ function normalizeRecord(record){
  }
  return {...d,title:record.title,id:record.id,createdAt:record.createdAt};
 }
-function leaveStudio(){if(dirty&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره خارج می‌شوی؟'))return;goHome();}
+function leaveStudio(){if(dirty&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره خارج می‌شوی؟'))return;goHome(true);}
 async function saveCopy(data,title,thumbnail){\n try{const record=makeRecord({title:(title||'اثر هنری')+' ـ نسخهٔ جداگانه',studio:currentStudio,data,thumbnail});await artworkStore.save(record);currentRecord=record;setSavedStatus('نسخهٔ جداگانه ذخیره شد');showToast('نسخهٔ تازه به‌صورت مستقل ذخیره شد.','success');}\n catch(error){showToast(error.message||'ذخیرهٔ نسخه انجام نشد.','error');}\n}\nasync function saveCurrent(){
  if(!currentModule)return;
  try{
@@ -111,7 +112,7 @@ async function showPortfolio(){
  render();
 }
 async function backupAll(){
- try{const items=await artworkStore.all();const payload={format:'art-workshop-backup',version:2,exportedAt:new Date().toISOString(),items};downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'art-workshop-backup-'+new Date().toISOString().slice(0,10)+'.json');showToast('نسخهٔ پشتیبان آماده شد.','success');}
+ try{if(dirty)await saveCurrent();const items=await artworkStore.all();const payload={format:'art-workshop-backup',version:2,exportedAt:new Date().toISOString(),items};downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'art-workshop-backup-'+new Date().toISOString().slice(0,10)+'.json');showToast('نسخهٔ پشتیبان آماده شد.','success');}
  catch(error){showToast(error.message,'error');}
 }
 async function importBackup(event){
