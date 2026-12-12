@@ -1,19 +1,28 @@
 const TEACHER_KEY='art-workshop-teacher-v1';
-
+const validId=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,120}$/.test(value);
+const cleanText=(value,max)=>String(value??'').trim().slice(0,max);
+function normalizeTeacherData(value){
+  if(!value||value.version!==1)return {version:1,classes:[],assignments:[],lessons:[]};
+  const classes=Array.isArray(value.classes)?value.classes.filter(x=>x&&validId(x.id)).map(x=>({
+    id:x.id,name:cleanText(x.name,60),students:Array.isArray(x.students)?x.students.filter(st=>st&&validId(st.id)).map(st=>({id:st.id,name:cleanText(st.name,50)})).filter(st=>st.name):[]
+  })).filter(x=>x.name):[];
+  const classIds=new Set(classes.map(x=>x.id));
+  const assignments=Array.isArray(value.assignments)?value.assignments.filter(x=>x&&validId(x.id)&&classIds.has(x.classId)&&validId(x.missionId)).map(x=>({
+    id:x.id,classId:x.classId,missionId:x.missionId,title:cleanText(x.title,90),instructions:cleanText(x.instructions,500),
+    dueDate:/^\d{4}-\d{2}-\d{2}$/.test(x.dueDate||'')?x.dueDate:'',active:x.active!==false,createdAt:cleanText(x.createdAt,40)
+  })):[];
+  const lessons=Array.isArray(value.lessons)?value.lessons.filter(x=>x&&validId(x.id)).map(x=>({
+    id:x.id,title:cleanText(x.title,90),objective:cleanText(x.objective,240),content:cleanText(x.content,4000),
+    resourceUrl:typeof x.resourceUrl==='string'&&/^https:\/\//i.test(x.resourceUrl)?x.resourceUrl.slice(0,1000):'',updatedAt:cleanText(x.updatedAt,40)
+  })).filter(x=>x.title&&x.objective&&x.content):[];
+  return {version:1,classes,assignments,lessons};
+}
 export function loadTeacherData(){
-  try{
-    const value=JSON.parse(localStorage.getItem(TEACHER_KEY)||'{"version":1,"classes":[],"assignments":[],"lessons":[]}');
-    if(!value||value.version!==1)return {version:1,classes:[],assignments:[],lessons:[]};
-    return {
-      version:1,
-      classes:Array.isArray(value.classes)?value.classes.filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string').map(x=>({...x,students:Array.isArray(x.students)?x.students.filter(s=>s&&typeof s.id==='string'&&typeof s.name==='string'):[]})):[],
-      assignments:Array.isArray(value.assignments)?value.assignments.filter(x=>x&&typeof x.id==='string'&&typeof x.classId==='string'&&typeof x.missionId==='string'):[],
-      lessons:Array.isArray(value.lessons)?value.lessons.filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'):[]
-    };
-  }catch{return {version:1,classes:[],assignments:[],lessons:[]};}
+  try{return normalizeTeacherData(JSON.parse(localStorage.getItem(TEACHER_KEY)||'{"version":1,"classes":[],"assignments":[],"lessons":[]}'));}
+  catch{return {version:1,classes:[],assignments:[],lessons:[]};}
 }
 export function saveTeacherData(data){
-  try{localStorage.setItem(TEACHER_KEY,JSON.stringify(data));return true;}
+  try{localStorage.setItem(TEACHER_KEY,JSON.stringify(normalizeTeacherData(data)));return true;}
   catch{return false;}
 }
 export function localId(prefix='local'){
