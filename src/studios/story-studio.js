@@ -18,13 +18,14 @@ export function mountStoryStudio(root,initialData,callbacks={}){
     root.querySelector('#story-title').value=title;
     root.querySelector('#story-frames').innerHTML=frames.map((frame,index)=>`<article class="story-frame ${index===activeFrame?'is-active':''}" data-frame-card="${index}">
       <header><strong>قاب ${index+1}</strong><div><button data-frame-up="${index}" ${index===0?'disabled':''} aria-label="جابجایی قاب به قبل">↑</button><button data-frame-down="${index}" ${index===frames.length-1?'disabled':''} aria-label="جابجایی قاب به بعد">↓</button><button data-frame-delete="${index}" ${frames.length<=2?'disabled':''} aria-label="حذف قاب">×</button></div></header>
-      <canvas class="story-canvas" width="600" height="340" data-frame-canvas="${index}" aria-label="بوم قاب شماره ${index+1}"></canvas>
+      <label class="frame-background">زمینه <input type="color" data-frame-bg="${index}" value="${frame.background||"#fffefa"}"/></label><canvas class="story-canvas" width="600" height="340" data-frame-canvas="${index}" aria-label="بوم قاب شماره ${index+1}"></canvas>
       <textarea data-frame-caption="${index}" maxlength="160" rows="2" placeholder="توضیح کوتاه یا گفت‌وگو (اختیاری)">${escapeHTML(frame.caption||'')}</textarea>
     </article>`).join('');
     frames.forEach((frame,index)=>drawFrame(index));
     root.querySelector('#story-status').textContent='قاب '+(activeFrame+1)+' از '+frames.length;
     root.querySelectorAll('.story-frame').forEach(card=>card.addEventListener('pointerdown',()=>{activeFrame=Number(card.dataset.frameCard);updateActive();}));
     root.querySelectorAll('[data-frame-caption]').forEach(input=>input.addEventListener('input',()=>{frames[Number(input.dataset.frameCaption)].caption=input.value;setDirty();}));
+    root.querySelectorAll('[data-frame-bg]').forEach(input=>input.addEventListener('input',()=>{const i=Number(input.dataset.frameBg);frames[i].background=input.value;drawFrame(i);setDirty();}));
     root.querySelectorAll('[data-frame-canvas]').forEach(canvas=>bindCanvas(canvas));
   };
   function updateActive(){root.querySelectorAll('.story-frame').forEach((el,i)=>el.classList.toggle('is-active',i===activeFrame));root.querySelector('#story-status').textContent='قاب '+(activeFrame+1)+' از '+frames.length;}
