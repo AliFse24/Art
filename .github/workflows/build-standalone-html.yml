@@ -1,0 +1,38 @@
+name: Build standalone HTML
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - phase-06-html-protection
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'vite.config.js'
+      - 'package.json'
+      - '.github/workflows/build-standalone-html.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout private repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build one-file HTML
+        run: npm run build
+      - name: Upload standalone HTML artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: art-workshop-standalone-html
+          path: dist/index.html
+          if-no-files-found: error
+          retention-days: 30
