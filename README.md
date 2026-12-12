@@ -93,6 +93,7 @@ npm run build
 - [طراحی و گزارش فاز چهارم](docs/PHASE-04-GUIDED-LEARNING.md)
 - [گزارش فاز پنجم](docs/PHASE-05-TEACHER-TOOLS.md)
 - [مالکیت فکری و ملاحظات امنیتی](docs/RIGHTS-AND-SECURITY.md)
+- [گزارش نسخهٔ تحویلی دانش‌آموزی](docs/PHASE-06-STUDENT-RELEASE.md)
 
 ## وضعیت
 
