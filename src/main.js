@@ -52,7 +52,7 @@ function openStudio(id,record=null){
  app.querySelector('[data-back]').addEventListener('click',leaveStudio);
  app.querySelector('#studio-save').addEventListener('click',saveCurrent);
  const root=app.querySelector('.page-wrap');
- const callbacks={onDirty:setDirty,onSaved:record=>{currentRecord=record;dirty=false;setSavedStatus('ذخیره شد');}};
+ const callbacks={onDirty:setDirty,onSaved:record=>{currentRecord=record;dirty=false;setSavedStatus('ذخیره شد');},onSaveCopy:(data,title,thumbnail)=>saveCopy(data,title,thumbnail)};
  if(meta.kind==='canvas')currentModule=mountCanvasStudio(root,id,data,callbacks);
  if(meta.kind==='color')currentModule=mountColorLab(root,data,callbacks);
  if(meta.kind==='story') {
@@ -75,7 +75,7 @@ function normalizeRecord(record){
  return {...d,title:record.title,id:record.id,createdAt:record.createdAt};
 }
 function leaveStudio(){if(dirty&&!confirm('تغییرات ذخیره نشده‌اند. بدون ذخیره خارج می‌شوی؟'))return;goHome();}
-async function saveCurrent(){
+async function saveCopy(data,title,thumbnail){\n try{const record=makeRecord({title:(title||'اثر هنری')+' ـ نسخهٔ جداگانه',studio:currentStudio,data,thumbnail});await artworkStore.save(record);currentRecord=record;setSavedStatus('نسخهٔ جداگانه ذخیره شد');showToast('نسخهٔ تازه به‌صورت مستقل ذخیره شد.','success');}\n catch(error){showToast(error.message||'ذخیرهٔ نسخه انجام نشد.','error');}\n}\nasync function saveCurrent(){
  if(!currentModule)return;
  try{
   const data=currentModule.getData();
