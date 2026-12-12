@@ -15,7 +15,7 @@ export function craftStudioMarkup(){return `
  <div class="craft-layout-v2"><aside class="craft-catalog"><h3>فعالیت‌ها</h3><div id="craft-guide-list">${GUIDES.map((g,i)=>`<button data-guide-id="${g.id}" class="${i===0?'is-active':''}"><strong>${g.title}</strong><small>${g.time}</small></button>`).join('')}</div></aside><article id="craft-guide-detail" class="craft-guide-detail"></article></div></section>`;}
 
 export function mountCraftStudio(root,initialData,callbacks={}){
- let guideId=initialData?.guideId||GUIDES[0].id,notes=initialData?.notes||'',photo=initialData?.photo||null;
+ let guideId=initialData?.guideId||GUIDES[0].id,notes=initialData?.notes||'',photo=initialData?.photo||null,recordId=initialData?.id||null,createdAt=initialData?.createdAt||null;
  const setDirty=()=>callbacks.onDirty?.();
  const guide=()=>GUIDES.find(g=>g.id===guideId)||GUIDES[0];
  function render(){
