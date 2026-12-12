@@ -112,3 +112,10 @@
 .lesson-actions{display:flex;gap:6px;align-items:center}
 .teacher-panel>.panel-heading{margin-bottom:5px}
 @media(max-width:720px){.teacher-columns{grid-template-columns:1fr}.teacher-hero{align-items:flex-start;flex-direction:column}.learner-panel{align-items:stretch;flex-direction:column}.learner-panel select{width:100%;min-width:0}.teacher-count{width:100%;max-width:200px}.assignment-list article,.teacher-work,.lesson-list article{align-items:flex-start}.lesson-actions{flex-direction:column}.student-add-form{flex-wrap:wrap}}
+
+.student-resources{margin-top:14px;padding:16px;background:#fffefa;border:1px solid var(--border);border-radius:13px}
+.student-resources>p{margin:0 0 9px}.student-resources>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+.student-resources article{display:grid;gap:6px;border:1px solid var(--border);border-radius:9px;padding:11px}
+.student-resources strong{font-size:11px}.student-resources p,.student-resources small{font-size:10px;line-height:1.9;color:var(--muted);margin:0;white-space:pre-wrap}
+.student-resources a{font-size:10px;color:var(--teal)}
+.teacher-item-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
