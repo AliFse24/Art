@@ -66,13 +66,13 @@ export function mountStoryStudio(root,initialData,callbacks={}){
   root.querySelector('#story-add-frame').addEventListener('click',()=>{if(frames.length>=6){showToast('حداکثر ۶ قاب مجاز است.');return;}frames.push(makeFrame());activeFrame=frames.length-1;render();setDirty();});
   root.querySelector('#story-frames').addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;const i=Number(Object.values(b.dataset)[0]);
-    if(b.dataset.frameDelete!==undefined&&frames.length>2){frames.splice(i,1);activeFrame=Math.min(activeFrame,frames.length-1);}
-    if(b.dataset.frameUp!==undefined&&i>0)[frames[i-1],frames[i]]=[frames[i],frames[i-1]];
-    if(b.dataset.frameDown!==undefined&&i<frames.length-1)[frames[i+1],frames[i]]=[frames[i],frames[i+1]];
+    if(b.dataset.frameDelete!==undefined&&frames.length>2){frames.splice(i,1);activeFrame=Math.min(activeFrame,frames.length-1);redo=redo.filter(item=>item.frameIndex!==i).map(item=>({...item,frameIndex:item.frameIndex>i?item.frameIndex-1:item.frameIndex}));}
+    if(b.dataset.frameUp!==undefined&&i>0){[frames[i-1],frames[i]]=[frames[i],frames[i-1]];if(activeFrame===i)activeFrame=i-1;else if(activeFrame===i-1)activeFrame=i;}
+    if(b.dataset.frameDown!==undefined&&i<frames.length-1){[frames[i+1],frames[i]]=[frames[i],frames[i+1]];if(activeFrame===i)activeFrame=i+1;else if(activeFrame===i+1)activeFrame=i;}
     render();setDirty();
   });
-  root.querySelector('#story-undo').addEventListener('click',()=>{const f=frames[activeFrame];if(f.strokes.length){redo.push(f.strokes.pop());drawFrame(activeFrame);setDirty();}});
-  root.querySelector('#story-redo').addEventListener('click',()=>{if(redo.length){frames[activeFrame].strokes.push(redo.pop());drawFrame(activeFrame);setDirty();}});
+  root.querySelector('#story-undo').addEventListener('click',()=>{const f=frames[activeFrame];if(f.strokes.length){redo.push({frameIndex:activeFrame,stroke:f.strokes.pop()});drawFrame(activeFrame);setDirty();}});
+  root.querySelector('#story-redo').addEventListener('click',()=>{const index=redo.findLastIndex(item=>item.frameIndex===activeFrame);if(index>=0){frames[activeFrame].strokes.push(redo.splice(index,1)[0].stroke);drawFrame(activeFrame);setDirty();}});
   root.querySelector('#story-export-png').addEventListener('click',exportPNG);
   root.querySelector('#story-print').addEventListener('click',printStory);
   function exportPNG(){
