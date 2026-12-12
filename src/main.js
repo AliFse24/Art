@@ -418,8 +418,56 @@ function confirmExit() {
 async function showPortfolio() {
   disposeStage();
   const items=(await artworkStore.all()).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
-  shell(`<section class="portfolio-head"><p class="eyebrow">فضای شخصی همین مرورگر</p><h1>پوشهٔ آثار</h1><p>آثار و پالت‌هایی که روی این دستگاه ذخیره کرده‌ای.</p></section><section class="portfolio-grid">${items.length?items.map(item=>`<article class="portfolio-card"><div class="portfolio-thumb">${item.thumbnail?`<img src="${item.thumbnail}" alt="پیش‌نمایش ${item.title}"/>`:item.studio==='color'?item.data.colors.map(c=>`<i style="background:${c}"></i>`).join(''):'✂'}</div><div><strong>${item.title}</strong><small>${item.studio} · ${new Date(item.updatedAt).toLocaleDateString('fa-IR')}</small></div><button data-delete="${item.id}" class="danger-text">حذف</button></article>`).join(''):'<div class="empty-state">هنوز اثری ذخیره نکرده‌ای. از یکی از استودیوها شروع کن.</div>'}</section>`);
+  shell(`<section class="portfolio-head"><p class="eyebrow">فضای شخصی همین مرورگر</p><h1>پوشهٔ آثار</h1><p>آثار و پالت‌هایی که روی این دستگاه ذخیره کرده‌ای.</p></section><section class="portfolio-grid">${items.length?items.map(item=>`<article class="portfolio-card"><div class="portfolio-thumb">${item.thumbnail?`<img src="${item.thumbnail}" alt="پیش‌نمایش ${item.title}"/>`:item.studio==='color'?item.data.colors.map(c=>`<i style="background:${c}"></i>`).join(''):'✂'}</div><div><strong>${item.title}</strong><small>${item.studio} · ${new Date(item.updatedAt).toLocaleDateString('fa-IR')}</small></div><div class="portfolio-actions"><button data-open="${item.id}" class="soft-button">بازکردن</button><button data-delete="${item.id}" class="danger-text">حذف</button></div></article>`).join(''):'<div class="empty-state">هنوز اثری ذخیره نکرده‌ای. از یکی از استودیوها شروع کن.</div>'}</section>`);
+  app.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openSavedArtwork(b.dataset.open)));
   app.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',async()=>{if(confirm('این اثر از حافظهٔ همین مرورگر حذف شود؟')){await artworkStore.remove(b.dataset.delete);showPortfolio();}}));
 }
 
 goHome();
+
+async function openSavedArtwork(id) {
+  const item = await artworkStore.get(id);
+  if (!item) return;
+  if (item.studio === 'color') {
+    openStudio('color');
+    const base = document.getElementById('base-color');
+    if (base && item.data.base) {
+      base.value = item.data.base;
+      base.dispatchEvent(new Event('input'));
+    }
+    const harmony = document.querySelector('[data-harmony="' + item.data.harmony + '"]');
+    if (harmony) harmony.click();
+    return;
+  }
+  if (item.studio === 'craft') {
+    openStudio('craft');
+    const guide = document.querySelector('[data-guide="' + item.data.guide + '"]');
+    if (guide) guide.click();
+    const note = document.getElementById('craft-reflection');
+    if (note) note.value = item.data.note || '';
+    return;
+  }
+  openStudio(item.studio);
+  if (!item.data?.konva) return;
+  const host = document.getElementById('canvas-host');
+  if (stage) stage.destroy();
+  host.innerHTML = '';
+  stage = Konva.Node.create(item.data.konva, host);
+  const layers = stage.getLayers();
+  paperLayer = layers[0] || null;
+  layer = layers[1] || null;
+  stage.on('mousedown touchstart', onPointerDown);
+  stage.on('mousemove touchmove', onMove);
+  stage.on('mouseup touchend', onPointerUp);
+  stage.on('click tap', event => {
+    if (selectedTool === 'select' && event.target !== stage && event.target.name() !== 'paper') selectNode(event.target);
+  });
+  currentArtworkId = item.id;
+  currentTitle = item.title;
+  dirty = false;
+  const title = document.getElementById('art-title');
+  if (title) title.value = item.title;
+  const status = document.getElementById('save-state');
+  if (status) status.textContent = 'اثر ذخیره‌شده باز شد';
+  resizeStage();
+}
