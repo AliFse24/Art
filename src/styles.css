@@ -123,3 +123,10 @@
 
 /* Persistent intellectual-property attribution; does not block selection or accessibility. */
 .footer::after{content:"حقوق مالکیت فکری پروژهٔ کارگاه هنر © ۱۴۰۵ ـ علی فروزنده هفشجانی | ایده‌پرداز، طراح آموزشی و تجربهٔ کاربری، هدایت‌کنندهٔ توسعه و مالک اثر";display:block;margin-top:9px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;font-weight:700;color:var(--ink);}
+
+/* Student release: teacher workspace lock screen */
+.teacher-lock-screen{max-width:680px;margin:9vh auto;padding:48px 28px;text-align:center;background:#fffefa;border:1px solid var(--border);border-radius:22px;box-shadow:0 18px 55px rgba(32,43,42,.08)}
+.teacher-lock-emblem{width:76px;height:76px;margin:0 auto 18px;display:grid;place-items:center;border-radius:50%;background:var(--mist);color:var(--teal);font-size:38px;border:1px solid var(--border)}
+.teacher-lock-screen h1{font-size:27px;margin:8px 0 12px}.teacher-lock-screen p:not(.eyebrow){font-size:12px;line-height:2;color:var(--muted);max-width:470px;margin:0 auto 18px}
+.teacher-lock-signature{display:inline-block;margin:8px auto 22px;padding:9px 16px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:11px;color:var(--teal);font-weight:700}
+.teacher-lock-screen .primary-button{display:block;margin:0 auto}
