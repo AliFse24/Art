@@ -12,6 +12,10 @@ on:
       - 'package.json'
       - '.github/workflows/build-standalone-html.yml'
 
+concurrency:
+  group: student-html-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -31,6 +35,8 @@ jobs:
         run: VITE_STUDENT_RELEASE=true npm run build
       - name: Include HTML in branch ZIP
         run: |
+          git fetch origin phase-06-html-protection
+          git reset --mixed origin/phase-06-html-protection
           mkdir -p release
           cp dist/index.html release/کارگاه-هنر.html
           git config user.name "github-actions[bot]"
