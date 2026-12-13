@@ -187,12 +187,9 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     stage.container().style.cursor=tool==='select'?'default':'crosshair';
   }
   function getCanvasPoint(event) {
-    const rect=host.getBoundingClientRect();
-    if(!rect.width || !rect.height) return null;
-    return {
-      x:(event.clientX-rect.left)*(W/rect.width),
-      y:(event.clientY-rect.top)*(H/rect.height)
-    };
+    if(!stage || !event) return null;
+    stage.setPointersPositions(event);
+    return stage.getRelativePointerPosition();
   }
   function onPointerDown(event) {
     if(event.evt?.pointerType==='mouse' && event.evt.button!==0) return;
@@ -364,10 +361,18 @@ export function mountCanvasStudio(root, studio, initialData, callbacks = {}) {
     root.querySelectorAll('button').forEach(button=>button.setAttribute('type','button'));
   }
   function applyScale() {
-    stage.scale({x:1,y:1});
-    const content=host.querySelector('.konvajs-content');
-    if(content){content.style.transformOrigin='top left';content.style.transform='scale('+scale+')';}
-    host.style.width=(W*scale)+'px';host.style.height=(H*scale)+'px';stage.batchDraw();
+    if(!stage) return;
+    const safeScale=Math.max(.25,Math.min(1.5,scale));
+    const viewWidth=Math.max(1,Math.round(W*safeScale));
+    const viewHeight=Math.max(1,Math.round(H*safeScale));
+    // Scale the Konva stage itself instead of CSS-transforming its canvas.
+    // This keeps the visible canvas bounds, pointer coordinates and hit-testing
+    // in the same coordinate system on touch screens and desktop browsers.
+    stage.scale({x:safeScale,y:safeScale});
+    stage.size({width:viewWidth,height:viewHeight});
+    host.style.width=viewWidth+'px';
+    host.style.height=viewHeight+'px';
+    stage.batchDraw();
   }
   function undo() {
     if(!undoStack.length)return;
